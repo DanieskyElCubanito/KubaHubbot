@@ -48,8 +48,8 @@ const TabIcons = {
   )
 };
 
-const CHAMPAGNE_ACTIVE = 'linear-gradient(135deg, #E2C290 0%, #B88E56 100%)';
-const DARK_INK = '#0E151C';
+const KUBA_ACTIVE_GRAD = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+const DARK_INK = '#070C12';
 const SLATE_INACTIVE = '#94A3B8';
 
 export default function BottomNav({ activeTab, setActiveTab, userData, t }) {
@@ -82,14 +82,14 @@ export default function BottomNav({ activeTab, setActiveTab, userData, t }) {
         right: '10px',
         maxWidth: '500px',
         margin: '0 auto',
-        background: 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)',
-        border: '1px solid rgba(212, 175, 122, 0.35)',
+        background: 'linear-gradient(145deg, #0D1520 0%, #132030 100%)',
+        border: '1px solid rgba(56, 189, 248, 0.28)',
         borderRadius: '22px',
         display: 'flex',
         justifyContent: 'space-around',
         alignItems: 'center',
         padding: '6px',
-        boxShadow: '0 10px 26px rgba(11, 17, 23, 0.6), inset 0 1px 0 rgba(226, 194, 144, 0.14)',
+        boxShadow: '0 10px 26px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(56, 189, 248, 0.14)',
         zIndex: 99999,
         userSelect: 'none',
         boxSizing: 'border-box'
@@ -109,8 +109,8 @@ export default function BottomNav({ activeTab, setActiveTab, userData, t }) {
               maxWidth: '76px',
               height: '52px',
               minWidth: 0,
-              background: isActive ? CHAMPAGNE_ACTIVE : 'transparent',
-              border: isActive ? '1px solid rgba(226, 194, 144, 0.65)' : '1px solid transparent',
+              background: isActive ? KUBA_ACTIVE_GRAD : 'transparent',
+              border: isActive ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid transparent',
               borderRadius: '15px',
               display: 'flex',
               flexDirection: 'column',
@@ -121,6 +121,7 @@ export default function BottomNav({ activeTab, setActiveTab, userData, t }) {
               outline: 'none',
               padding: 0,
               color,
+              boxShadow: isActive ? '0 4px 14px rgba(2, 132, 199, 0.35)' : 'none',
               transition: 'all 0.2s ease'
             }}
           >
