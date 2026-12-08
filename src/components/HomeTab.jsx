@@ -51,6 +51,14 @@ const primaryBtnStyle = {
   boxShadow: '0 6px 18px rgba(2, 132, 199, 0.3)'
 };
 
+const inlineSubStyle = {
+  fontSize: '13px',
+  fontWeight: '600',
+  color: '#94A3B8',
+  marginLeft: '6px',
+  whiteSpace: 'nowrap'
+};
+
 export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, setLang, appConfig }) {
   const [globalStats, setGlobalStats] = useState({
     users: 0,
@@ -103,11 +111,11 @@ export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, 
       300
   );
 
-  // deposit_balance en DB está en USD; se muestra en USD y su equivalente en $CUP según el panel
+  // deposit_balance en DB está en USD; se calcula su equivalente en CUP según la tasa
   const vaultUsd = Number(userData?.deposit_balance || 0);
   const vaultCupEquiv = vaultUsd * cupRate;
 
-  // Saldo retirable: si ya viene en $CUP o en USD, se calcula limpio sin gemas ni $TGM
+  // Saldo retirable en $CUP y su equivalente en USD según la tasa
   const withdrawableUsd = Number(userData?.balance || 0);
   const cupBalance =
     userData?.balance_cup !== undefined
@@ -180,14 +188,23 @@ export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, 
         <div style={{ fontSize: '13px', color: '#94A3B8', fontWeight: '600', marginBottom: '4px' }}>
           {t?.('home_vault_usd_label') || 'USD (Fondos para Campañas)'}
         </div>
-        <div style={{ fontSize: '26px', fontWeight: '800', color: '#F1F5F9', marginBottom: '4px' }}>
-          {vaultUsd.toFixed(2)} USD
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            flexWrap: 'wrap',
+            marginBottom: '6px'
+          }}
+        >
+          <span style={{ fontSize: '25px', fontWeight: '800', color: '#F1F5F9' }}>
+            {vaultUsd.toFixed(2)} USD
+          </span>
+          <span style={inlineSubStyle}>
+            {`(~$${vaultCupEquiv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} CUP)`}
+          </span>
         </div>
         <div style={{ fontSize: '12px', color: '#94A3B8', marginBottom: '14px' }}>
-          {(t?.('home_cup_equiv') || 'Equivale a {cup} $CUP').replace(
-            '{cup}',
-            vaultCupEquiv.toLocaleString('en-US', { maximumFractionDigits: 2 })
-          )}
+          {`Tasa de cambio: 1 USD = ${cupRate} $CUP`}
         </div>
         <button type="button" onClick={() => handleWalletAction('deposit')} style={darkBtnStyle}>
           {t?.('home_btn_deposit') || 'Depositar'}
@@ -196,16 +213,28 @@ export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, 
 
       <div style={cardStyle}>
         <div style={{ fontSize: '13px', color: '#94A3B8', fontWeight: '600', marginBottom: '4px' }}>
-          {t?.('home_withdrawable_label') || 'Saldo Retirable ($CUP)'}
+          {t?.('home_withdrawable_label') || 'Saldo Retirable'}
         </div>
-        <div style={{ fontSize: '26px', fontWeight: '800', color: '#38BDF8', marginBottom: '4px' }}>
-          {cupBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $CUP
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            flexWrap: 'wrap',
+            marginBottom: '6px'
+          }}
+        >
+          <span style={{ fontSize: '25px', fontWeight: '800', color: '#38BDF8' }}>
+            {cupBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $CUP
+          </span>
+          <span style={inlineSubStyle}>
+            {`(~$${equivUsd.toFixed(2)} USD)`}
+          </span>
         </div>
         <div style={{ fontSize: '12px', color: '#94A3B8', marginBottom: '14px' }}>
-          {`Tasa panel: 1 USD = ${cupRate} $CUP (~$${equivUsd.toFixed(2)} USD)`}
+          {`Tasa de cambio: 1 USD = ${cupRate} $CUP`}
         </div>
         <button type="button" onClick={() => handleWalletAction('withdraw')} style={primaryBtnStyle}>
-          {t?.('home_btn_withdraw') || 'Retirar en Cripto'}
+          {t?.('home_btn_withdraw') || 'Retirar'}
         </button>
       </div>
     </div>
