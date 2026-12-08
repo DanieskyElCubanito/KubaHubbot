@@ -1,38 +1,39 @@
 import React from 'react';
 import { TaskIcons } from './AdsStyles';
 
-const goldChampagne = '#D4AF7A';
-const champagneBright = '#E2C290';
-const champagneDark = '#B88E56';
-const slateText = '#F3F4F6';
+const kubaAccent = '#38BDF8';
+const kubaBright = '#7DD3FC';
+const kubaDark = '#0284C7';
+const slateText = '#F1F5F9';
 const slateMuted = '#94A3B8';
 
 const surfaceCard = {
-  background: 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)',
-  border: '1px solid rgba(212, 175, 122, 0.35)',
+  background: 'linear-gradient(145deg, #0D1520 0%, #132030 100%)',
+  border: '1px solid rgba(56, 189, 248, 0.28)',
   borderRadius: '18px',
   padding: '16px',
   marginBottom: '12px',
-  boxShadow: '0 8px 24px rgba(11, 17, 23, 0.45), inset 0 1px 0 rgba(226, 194, 144, 0.16)'
+  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)'
 };
 
-const primaryGoldBtn = {
+const primaryKubaBtn = {
   width: '100%',
   padding: '12px 16px',
-  background: `linear-gradient(135deg, ${champagneBright} 0%, ${champagneDark} 100%)`,
-  color: '#0E151C',
-  border: '1px solid rgba(226, 194, 144, 0.6)',
+  background: `linear-gradient(135deg, ${kubaAccent} 0%, ${kubaDark} 100%)`,
+  color: '#070C12',
+  border: '1px solid rgba(56, 189, 248, 0.55)',
   borderRadius: '12px',
   fontWeight: '800',
   fontSize: '13px',
   cursor: 'pointer',
-  letterSpacing: '0.4px'
+  letterSpacing: '0.4px',
+  boxShadow: '0 6px 18px rgba(2, 132, 199, 0.3)'
 };
 
 const secondaryActionBtn = {
-  background: 'rgba(14, 21, 28, 0.72)',
+  background: '#090F17',
   color: slateText,
-  border: '1px solid rgba(212, 175, 122, 0.35)',
+  border: '1px solid rgba(56, 189, 248, 0.28)',
   borderRadius: '9px',
   padding: '6px 11px',
   fontSize: '11px',
@@ -47,6 +48,7 @@ export default function AdsActivity({ props }) {
   const {
     tasks,
     userData,
+    appConfig,
     handleToggleStatus,
     handleOpenEdit,
     handleDeleteTask,
@@ -55,6 +57,13 @@ export default function AdsActivity({ props }) {
     fetchTasks,
     t
   } = props;
+
+  const cupRate = Number(
+    appConfig?.cup_rate ??
+      userData?.cup_rate ??
+      userData?.cup_price ??
+      300
+  );
 
   const myTasks = (tasks || []).filter((item) => item.creator_id === String(userData?.id));
   const getTaskIconType = (task) => task.logo || (task.type === 'publish_group' ? 'channel' : task.type);
@@ -80,16 +89,16 @@ export default function AdsActivity({ props }) {
             letterSpacing: '0.5px'
           }}
         >
-          {t?.('ads_your_campaigns') || 'MIS CAMPAÑAS'}
+          {t?.('ads_your_campaigns') || 'MIS CAMPAÑAS • KUBAHUB'}
         </h4>
         <button
           type="button"
           onClick={fetchTasks}
           style={{
-            background: 'rgba(20, 29, 38, 0.85)',
-            border: '1px solid rgba(212, 175, 122, 0.35)',
+            background: '#090F17',
+            border: '1px solid rgba(56, 189, 248, 0.28)',
             borderRadius: '9px',
-            color: goldChampagne,
+            color: kubaAccent,
             cursor: 'pointer',
             fontSize: '11px',
             fontWeight: '700',
@@ -102,15 +111,15 @@ export default function AdsActivity({ props }) {
 
       {loadingTasks ? (
         <div style={{ ...surfaceCard, textAlign: 'center', padding: '32px 16px' }}>
-          <style>{`@keyframes pulseChampagne { 0% { opacity: 0.45; } 50% { opacity: 1; } 100% { opacity: 0.45; } }`}</style>
+          <style>{`@keyframes pulseKuba { 0% { opacity: 0.45; } 50% { opacity: 1; } 100% { opacity: 0.45; } }`}</style>
           <div
             style={{
-              color: goldChampagne,
+              color: kubaAccent,
               fontSize: '13px',
               fontWeight: '800',
               letterSpacing: '0.8px',
               textTransform: 'uppercase',
-              animation: 'pulseChampagne 1.5s infinite'
+              animation: 'pulseKuba 1.5s infinite'
             }}
           >
             Cargando tus campañas...
@@ -124,20 +133,20 @@ export default function AdsActivity({ props }) {
                 width: '48px',
                 height: '48px',
                 borderRadius: '14px',
-                background: 'rgba(14, 21, 28, 0.75)',
-                border: '1px solid rgba(212, 175, 122, 0.35)',
+                background: '#090F17',
+                border: '1px solid rgba(56, 189, 248, 0.28)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
               }}
             >
-              {TaskIcons.promo ? TaskIcons.promo(goldChampagne) : null}
+              {TaskIcons.promo ? TaskIcons.promo(kubaAccent) : null}
             </div>
           </div>
           <p style={{ color: slateMuted, fontSize: '13px', lineHeight: '1.5', margin: '0 0 18px 0' }}>
-            {t?.('ads_empty_my_ads') || 'Aún no has creado campañas.'}
+            {t?.('ads_empty_my_ads') || 'Aún no has creado campañas en KubaHub.'}
           </p>
-          <button type="button" onClick={() => setView('wizard')} style={primaryGoldBtn}>
+          <button type="button" onClick={() => setView('wizard')} style={primaryKubaBtn}>
             CREAR MI PRIMERA CAMPAÑA
           </button>
         </div>
@@ -151,7 +160,11 @@ export default function AdsActivity({ props }) {
             const isCompleted = task.status === 'completed' || done >= total;
             const iconType = getTaskIconType(task);
             const iconFn = TaskIcons[iconType] || TaskIcons.promo;
-            const rewardTgm = Number((Number(task.reward || 0) * 1000).toFixed(2));
+
+            const rewardCup =
+              task.reward_cup !== undefined
+                ? Number(task.reward_cup || 0)
+                : Number(task.reward || 0) * cupRate;
 
             return (
               <div
@@ -167,15 +180,15 @@ export default function AdsActivity({ props }) {
                       width: '42px',
                       height: '42px',
                       borderRadius: '12px',
-                      background: 'rgba(14, 21, 28, 0.8)',
-                      border: '1px solid rgba(212, 175, 122, 0.35)',
+                      background: '#090F17',
+                      border: '1px solid rgba(56, 189, 248, 0.28)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0
                     }}
                   >
-                    {iconFn ? iconFn(goldChampagne) : null}
+                    {iconFn ? iconFn(kubaAccent) : null}
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -191,12 +204,12 @@ export default function AdsActivity({ props }) {
                     >
                       {task.title}
                       {isPaused && (
-                        <span style={{ color: goldChampagne, fontSize: '10px', marginLeft: '6px' }}>
+                        <span style={{ color: kubaAccent, fontSize: '10px', marginLeft: '6px' }}>
                           ({t?.('ads_paused') || 'PAUSADA'})
                         </span>
                       )}
                       {isCompleted && (
-                        <span style={{ color: champagneBright, fontSize: '10px', marginLeft: '6px' }}>
+                        <span style={{ color: kubaBright, fontSize: '10px', marginLeft: '6px' }}>
                           ({t?.('ads_completed') || 'COMPLETADA'})
                         </span>
                       )}
@@ -218,13 +231,13 @@ export default function AdsActivity({ props }) {
 
                     <div
                       style={{
-                        color: goldChampagne,
+                        color: kubaAccent,
                         fontSize: '11px',
                         marginTop: '5px',
                         fontWeight: '700'
                       }}
                     >
-                      Pago por usuario: +{rewardTgm} $TGM
+                      Pago por usuario: +{rewardCup.toFixed(2)} $CUP
                     </div>
                   </div>
                 </div>
@@ -248,8 +261,8 @@ export default function AdsActivity({ props }) {
                   style={{
                     width: '100%',
                     height: '7px',
-                    background: 'rgba(11, 17, 23, 0.9)',
-                    border: '1px solid rgba(212, 175, 122, 0.2)',
+                    background: '#070C12',
+                    border: '1px solid rgba(56, 189, 248, 0.2)',
                     borderRadius: '999px',
                     overflow: 'hidden',
                     marginBottom: '12px'
@@ -259,7 +272,7 @@ export default function AdsActivity({ props }) {
                     style={{
                       width: `${percent}%`,
                       height: '100%',
-                      background: `linear-gradient(90deg, ${champagneDark} 0%, ${champagneBright} 100%)`,
+                      background: `linear-gradient(90deg, ${kubaDark} 0%, ${kubaAccent} 100%)`,
                       transition: 'width 0.3s ease'
                     }}
                   />
@@ -272,7 +285,7 @@ export default function AdsActivity({ props }) {
                       onClick={() => handleToggleStatus(task)}
                       style={{
                         ...secondaryActionBtn,
-                        color: isPaused ? champagneBright : slateText
+                        color: isPaused ? kubaBright : slateText
                       }}
                     >
                       {isPaused ? TaskIcons.play : TaskIcons.pause}
@@ -285,9 +298,9 @@ export default function AdsActivity({ props }) {
                     onClick={() => handleOpenEdit(task)}
                     style={{
                       ...secondaryActionBtn,
-                      background: `linear-gradient(135deg, ${champagneBright} 0%, ${champagneDark} 100%)`,
-                      color: '#0E151C',
-                      border: '1px solid rgba(226, 194, 144, 0.6)'
+                      background: `linear-gradient(135deg, ${kubaAccent} 0%, ${kubaDark} 100%)`,
+                      color: '#070C12',
+                      border: '1px solid rgba(56, 189, 248, 0.55)'
                     }}
                   >
                     {TaskIcons.edit}
