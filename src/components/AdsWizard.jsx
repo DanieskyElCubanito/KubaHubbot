@@ -3,51 +3,57 @@ import toast from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 import { TaskIcons } from './AdsStyles.jsx';
 
-const goldLine = '1px solid rgba(212, 175, 122, 0.35)';
-const champagneGrad = 'linear-gradient(135deg, #E2C290 0%, #B88E56 100%)';
+const kubaLine = '1px solid rgba(56, 189, 248, 0.28)';
+const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+
 const slateCard = {
-  background: 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)',
-  border: goldLine,
+  background: 'linear-gradient(145deg, #0D1520 0%, #132030 100%)',
+  border: kubaLine,
   borderRadius: '18px',
   padding: '18px',
   marginBottom: '14px',
-  boxShadow: '0 8px 24px rgba(11, 17, 23, 0.45), inset 0 1px 0 rgba(226, 194, 144, 0.16)'
+  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)'
 };
+
 const slateInput = {
   width: '100%',
-  background: 'rgba(11, 17, 23, 0.85)',
-  border: goldLine,
+  background: '#090F17',
+  border: kubaLine,
   borderRadius: '12px',
   padding: '12px 14px',
   fontSize: '14px',
-  color: '#F3F4F6',
+  color: '#F1F5F9',
   outline: 'none',
   boxSizing: 'border-box'
 };
-const champagneBtn = {
+
+const kubaBtn = {
   width: '100%',
   padding: '13px 16px',
-  background: champagneGrad,
-  color: '#0E151C',
-  border: '1px solid rgba(226, 194, 144, 0.65)',
+  background: kubaGrad,
+  color: '#070C12',
+  border: '1px solid rgba(56, 189, 248, 0.55)',
   borderRadius: '12px',
   fontWeight: '800',
   fontSize: '13px',
   cursor: 'pointer',
   letterSpacing: '0.4px',
-  textTransform: 'uppercase'
+  textTransform: 'uppercase',
+  boxShadow: '0 6px 18px rgba(2, 132, 199, 0.3)'
 };
+
 const ghostSlateBtn = {
   padding: '12px 14px',
-  background: 'rgba(20, 29, 38, 0.8)',
+  background: '#090F17',
   color: '#94A3B8',
-  border: goldLine,
+  border: kubaLine,
   borderRadius: '12px',
   fontWeight: '700',
   fontSize: '12px',
   cursor: 'pointer',
   textTransform: 'uppercase'
 };
+
 const stepLabel = {
   fontSize: '11px',
   fontWeight: '700',
@@ -57,12 +63,13 @@ const stepLabel = {
   display: 'block',
   letterSpacing: '0.6px'
 };
+
 const counterBtn = {
   width: '42px',
   height: '42px',
-  background: 'rgba(14, 21, 28, 0.85)',
-  color: '#E2C290',
-  border: goldLine,
+  background: '#090F17',
+  color: '#38BDF8',
+  border: kubaLine,
   borderRadius: '12px',
   fontWeight: '800',
   fontSize: '20px',
@@ -72,15 +79,16 @@ const counterBtn = {
   justifyContent: 'center',
   flexShrink: 0
 };
+
 const counterInput = {
   flex: 1,
-  background: 'rgba(11, 17, 23, 0.85)',
-  border: goldLine,
+  background: '#090F17',
+  border: kubaLine,
   borderRadius: '12px',
   padding: '10px',
   fontSize: '17px',
   fontWeight: '800',
-  color: '#F3F4F6',
+  color: '#F1F5F9',
   outline: 'none',
   textAlign: 'center',
   minWidth: 0
@@ -102,15 +110,16 @@ export default function AdsWizard({ props }) {
     setValidationCode,
     completions,
     setCompletions,
-    rewardPerGema,
-    setRewardPerGema,
+    rewardPerCup,
+    setRewardPerCup,
+    cupRate = 300,
     isVerifying,
     handleVerifyUrl,
     depositBalanceUsdt,
-    baseCostCredits,
-    referralFeeCredits,
-    adminFeeCredits,
-    totalCreditsCost,
+    baseCostCup,
+    referralFeeCup,
+    adminFeeCup,
+    totalCupCost,
     totalUsdtCost,
     handleCreateTaskWithVault,
     isGenerating,
@@ -149,16 +158,17 @@ export default function AdsWizard({ props }) {
   const safeSetReward = (val) => {
     const num = Number(val);
     if (!Number.isFinite(num)) return;
-    setRewardPerGema(Math.min(50, Math.max(1, Number(num.toFixed(1)))));
+    const maxCup = Math.max(50, Number((cupRate * 0.25).toFixed(2)));
+    setRewardPerCup(Math.min(maxCup, Math.max(1, Number(num.toFixed(2)))));
   };
 
   if (recharging) {
     return (
-      <div className="fade-in" style={{ color: '#F3F4F6' }}>
+      <div className="fade-in" style={{ color: '#F1F5F9' }}>
         {checkoutView ? (
           <div style={slateCard}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#F3F4F6' }}>Pasarela Segura</h3>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#F1F5F9' }}>Pasarela KubaHub</h3>
               <button type="button" onClick={cancelCheckout} style={{ ...ghostSlateBtn, padding: '6px 10px' }}>✕</button>
             </div>
 
@@ -166,19 +176,19 @@ export default function AdsWizard({ props }) {
               <>
                 <div style={{ textAlign: 'center', marginBottom: '18px' }}>
                   <div style={{ fontSize: '11px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase' }}>Transfiera monto exacto</div>
-                  <div style={{ fontSize: '32px', fontWeight: '900', color: '#E2C290', margin: '8px 0' }}>
+                  <div style={{ fontSize: '32px', fontWeight: '900', color: '#38BDF8', margin: '8px 0' }}>
                     {(rechargeAmount / liveGramUsd).toFixed(2)} GRAM
                   </div>
                   <div style={{ fontSize: '12px', color: '#94A3B8' }}>A la dirección asignada:</div>
                 </div>
-                <div style={{ background: 'rgba(11, 17, 23, 0.85)', padding: '14px', borderRadius: '12px', border: goldLine, wordBreak: 'break-all', textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', marginBottom: '16px', color: '#F3F4F6' }}>
+                <div style={{ background: '#090F17', padding: '14px', borderRadius: '12px', border: kubaLine, wordBreak: 'break-all', textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', marginBottom: '16px', color: '#F1F5F9' }}>
                   {tempWallet}
                 </div>
                 <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
-                  <button type="button" onClick={() => copyWallet(tempWallet)} style={{ ...ghostSlateBtn, flex: 1, color: '#F3F4F6' }}>COPIAR</button>
-                  <button type="button" onClick={openTonkeeper} style={{ ...champagneBtn, flex: 1 }}>TONKEEPER</button>
+                  <button type="button" onClick={() => copyWallet(tempWallet)} style={{ ...ghostSlateBtn, flex: 1, color: '#F1F5F9' }}>COPIAR</button>
+                  <button type="button" onClick={openTonkeeper} style={{ ...kubaBtn, flex: 1 }}>TONKEEPER</button>
                 </div>
-                <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={champagneBtn}>
+                <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={kubaBtn}>
                   {isGenerating ? 'VERIFICANDO...' : 'CONFIRMAR PAGO'}
                 </button>
               </>
@@ -186,18 +196,18 @@ export default function AdsWizard({ props }) {
               <>
                 <div style={{ textAlign: 'center', marginBottom: '18px' }}>
                   <div style={{ fontSize: '11px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase' }}>Transfiera (BSC/BEP20)</div>
-                  <div style={{ fontSize: '32px', fontWeight: '900', color: '#E2C290', margin: '8px 0' }}>
+                  <div style={{ fontSize: '32px', fontWeight: '900', color: '#38BDF8', margin: '8px 0' }}>
                     ${rechargeAmount.toFixed(2)} USDT
                   </div>
                   <div style={{ fontSize: '12px', color: '#94A3B8' }}>Contrato generado:</div>
                 </div>
-                <div style={{ background: 'rgba(11, 17, 23, 0.85)', padding: '14px', borderRadius: '12px', border: goldLine, wordBreak: 'break-all', textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', marginBottom: '14px', color: '#F3F4F6' }}>
+                <div style={{ background: '#090F17', padding: '14px', borderRadius: '12px', border: kubaLine, wordBreak: 'break-all', textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', marginBottom: '14px', color: '#F1F5F9' }}>
                   {tempWallet}
                 </div>
-                <button type="button" onClick={() => copyWallet(tempWallet)} style={{ ...ghostSlateBtn, width: '100%', color: '#F3F4F6', marginBottom: '12px' }}>
+                <button type="button" onClick={() => copyWallet(tempWallet)} style={{ ...ghostSlateBtn, width: '100%', color: '#F1F5F9', marginBottom: '12px' }}>
                   COPIAR DIRECCIÓN
                 </button>
-                <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={champagneBtn}>
+                <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={kubaBtn}>
                   {isGenerating ? 'VERIFICANDO...' : 'VALIDAR PAGO'}
                 </button>
               </>
@@ -207,13 +217,13 @@ export default function AdsWizard({ props }) {
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
               <button type="button" onClick={() => setRecharging(false)} style={{ ...ghostSlateBtn, padding: '7px 12px' }}>◀ VOLVER</button>
-              <div style={{ fontSize: '11px', fontWeight: '800', color: '#D4AF7A', letterSpacing: '1px' }}>DEPÓSITO</div>
+              <div style={{ fontSize: '11px', fontWeight: '800', color: '#38BDF8', letterSpacing: '1px' }}>DEPÓSITO • KUBAHUB</div>
             </div>
 
             <div style={slateCard}>
-              <h2 style={{ margin: '0 0 6px 0', fontSize: '18px', fontWeight: '800', color: '#F3F4F6', textAlign: 'center' }}>Bóveda Publicitaria</h2>
+              <h2 style={{ margin: '0 0 6px 0', fontSize: '18px', fontWeight: '800', color: '#F1F5F9', textAlign: 'center' }}>Bóveda de Campañas</h2>
               <div style={{ textAlign: 'center', marginBottom: '18px', color: '#94A3B8', fontSize: '12px' }}>
-                Fondos disponibles: <b style={{ color: '#E2C290' }}>{(depositBalanceUsdt * 1000).toFixed(2)} CRÉDITOS</b>
+                Fondos disponibles: <b style={{ color: '#38BDF8' }}>{depositBalanceUsdt.toFixed(2)} USD</b> (~{(depositBalanceUsdt * cupRate).toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP)
               </div>
 
               <span style={stepLabel}>Volumen a fondear (USDT)</span>
@@ -232,9 +242,9 @@ export default function AdsWizard({ props }) {
                     flex: 1,
                     padding: '12px',
                     borderRadius: '12px',
-                    border: goldLine,
-                    background: rechargeMethod === 'gram' ? champagneGrad : 'rgba(11, 17, 23, 0.7)',
-                    color: rechargeMethod === 'gram' ? '#0E151C' : '#94A3B8',
+                    border: kubaLine,
+                    background: rechargeMethod === 'gram' ? kubaGrad : '#090F17',
+                    color: rechargeMethod === 'gram' ? '#070C12' : '#94A3B8',
                     fontWeight: '800',
                     fontSize: '12px',
                     cursor: 'pointer'
@@ -249,9 +259,9 @@ export default function AdsWizard({ props }) {
                     flex: 1,
                     padding: '12px',
                     borderRadius: '12px',
-                    border: goldLine,
-                    background: rechargeMethod === 'usdt' ? champagneGrad : 'rgba(11, 17, 23, 0.7)',
-                    color: rechargeMethod === 'usdt' ? '#0E151C' : '#94A3B8',
+                    border: kubaLine,
+                    background: rechargeMethod === 'usdt' ? kubaGrad : '#090F17',
+                    color: rechargeMethod === 'usdt' ? '#070C12' : '#94A3B8',
                     fontWeight: '800',
                     fontSize: '12px',
                     cursor: 'pointer'
@@ -261,14 +271,14 @@ export default function AdsWizard({ props }) {
                 </button>
               </div>
 
-              <div style={{ background: 'rgba(11, 17, 23, 0.75)', border: goldLine, borderRadius: '14px', padding: '14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ background: '#090F17', border: kubaLine, borderRadius: '14px', padding: '14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '12px', fontWeight: '700', color: '#94A3B8' }}>TOTAL ORDEN:</span>
-                <span style={{ fontWeight: '900', fontSize: '18px', color: '#E2C290' }}>
+                <span style={{ fontWeight: '900', fontSize: '18px', color: '#38BDF8' }}>
                   {rechargeMethod === 'gram' ? `${(rechargeAmount / liveGramUsd).toFixed(2)} GRAM` : `$${rechargeAmount.toFixed(2)} USDT`}
                 </span>
               </div>
 
-              <button type="button" onClick={handleStartRecharge} disabled={isGenerating} style={champagneBtn}>
+              <button type="button" onClick={handleStartRecharge} disabled={isGenerating} style={kubaBtn}>
                 {isGenerating ? 'INICIALIZANDO...' : 'PROCESAR DEPÓSITO'}
               </button>
             </div>
@@ -279,7 +289,7 @@ export default function AdsWizard({ props }) {
   }
 
   return (
-    <div className="fade-in" style={{ color: '#F3F4F6' }}>
+    <div className="fade-in" style={{ color: '#F1F5F9' }}>
       {/* Cabecera de pasos */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
         {currentStepIndex > 0 ? (
@@ -287,8 +297,8 @@ export default function AdsWizard({ props }) {
         ) : (
           <div style={{ width: '36px' }} />
         )}
-        <div style={{ fontSize: '11px', fontWeight: '800', color: '#D4AF7A', letterSpacing: '1.2px' }}>
-          PASO {currentStepIndex + 1} DE {totalSteps}
+        <div style={{ fontSize: '11px', fontWeight: '800', color: '#38BDF8', letterSpacing: '1.2px' }}>
+          KUBAHUB • PASO {currentStepIndex + 1} DE {totalSteps}
         </div>
         <button type="button" onClick={closeWizard} style={{ ...ghostSlateBtn, padding: '6px 12px' }}>✕</button>
       </div>
@@ -302,7 +312,7 @@ export default function AdsWizard({ props }) {
               flex: 1,
               height: '4px',
               borderRadius: '999px',
-              background: idx <= currentStepIndex ? champagneGrad : 'rgba(212, 175, 122, 0.14)'
+              background: idx <= currentStepIndex ? kubaGrad : 'rgba(56, 189, 248, 0.14)'
             }}
           />
         ))}
@@ -311,7 +321,7 @@ export default function AdsWizard({ props }) {
       {/* Paso 1: Objetivo */}
       {currentStepId === 'type' && (
         <div>
-          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#F3F4F6', margin: '0 0 12px 0' }}>
+          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#F1F5F9', margin: '0 0 12px 0' }}>
             SELECCIONE EL OBJETIVO
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -329,14 +339,14 @@ export default function AdsWizard({ props }) {
                     alignItems: 'center',
                     gap: '14px',
                     cursor: 'pointer',
-                    border: selected ? '1px solid rgba(226, 194, 144, 0.75)' : goldLine
+                    border: selected ? '1px solid rgba(56, 189, 248, 0.75)' : kubaLine
                   }}
                 >
-                  <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: 'rgba(11, 17, 23, 0.8)', border: goldLine, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    {iconFn ? iconFn('#D4AF7A') : type.icon}
+                  <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: '#090F17', border: kubaLine, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    {iconFn ? iconFn('#38BDF8') : type.icon}
                   </div>
                   <div>
-                    <div style={{ color: '#F3F4F6', fontSize: '14px', fontWeight: '800' }}>{type.title}</div>
+                    <div style={{ color: '#F1F5F9', fontSize: '14px', fontWeight: '800' }}>{type.title}</div>
                     <div style={{ color: '#94A3B8', fontSize: '12px', marginTop: '3px' }}>{type.desc}</div>
                   </div>
                 </div>
@@ -349,7 +359,7 @@ export default function AdsWizard({ props }) {
       {/* Paso 2: Enlace */}
       {currentStepId === 'url' && (
         <div>
-          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#F3F4F6', margin: '0 0 12px 0' }}>
+          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#F1F5F9', margin: '0 0 12px 0' }}>
             ENLACE DE DESTINO
           </h3>
           <div style={slateCard}>
@@ -361,16 +371,16 @@ export default function AdsWizard({ props }) {
             <input style={slateInput} placeholder="https://..." value={targetUrl} onChange={(e) => setTargetUrl(e.target.value)} />
 
             {taskType === 'promo' && (
-              <div style={{ marginTop: '16px', borderTop: goldLine, paddingTop: '14px' }}>
+              <div style={{ marginTop: '16px', borderTop: kubaLine, paddingTop: '14px' }}>
                 <label style={stepLabel}>Código de Validación (Opcional)</label>
-                <input style={slateInput} placeholder="Ej: VERIFICADO2026" value={validationCode} onChange={(e) => setValidationCode(e.target.value)} />
+                <input style={slateInput} placeholder="Ej: KUBAHUB2026" value={validationCode} onChange={(e) => setValidationCode(e.target.value)} />
                 <p style={{ fontSize: '11px', color: '#94A3B8', margin: '8px 0 0 0', lineHeight: '1.4' }}>
                   Solicita a los usuarios un código en tu destino para validar la tarea.
                 </p>
               </div>
             )}
           </div>
-          <button type="button" onClick={handleVerifyUrl} disabled={isVerifying} style={champagneBtn}>
+          <button type="button" onClick={handleVerifyUrl} disabled={isVerifying} style={kubaBtn}>
             {isVerifying ? 'VERIFICANDO...' : 'CONTINUAR'}
           </button>
         </div>
@@ -379,7 +389,7 @@ export default function AdsWizard({ props }) {
       {/* Paso 3: Token de Bot */}
       {currentStepId === 'token' && (
         <div>
-          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#F3F4F6', margin: '0 0 12px 0' }}>
+          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#F1F5F9', margin: '0 0 12px 0' }}>
             AUTENTICACIÓN DEL BOT
           </h3>
           <div style={slateCard}>
@@ -390,7 +400,7 @@ export default function AdsWizard({ props }) {
           </div>
           <div style={{ display: 'flex', gap: '10px' }}>
             <button type="button" onClick={nextStep} style={{ ...ghostSlateBtn, flex: 1 }}>OMITIR</button>
-            <button type="button" onClick={nextStep} style={{ ...champagneBtn, flex: 1 }}>CONTINUAR</button>
+            <button type="button" onClick={nextStep} style={{ ...kubaBtn, flex: 1 }}>CONTINUAR</button>
           </div>
         </div>
       )}
@@ -398,7 +408,7 @@ export default function AdsWizard({ props }) {
       {/* Paso 4: Presupuesto */}
       {currentStepId === 'budget' && (
         <div style={slateCard}>
-          <h2 style={{ margin: '0 0 14px 0', fontSize: '16px', fontWeight: '800', color: '#F3F4F6' }}>
+          <h2 style={{ margin: '0 0 14px 0', fontSize: '16px', fontWeight: '800', color: '#F1F5F9' }}>
             PRESUPUESTO DE CAMPAÑA
           </h2>
 
@@ -414,9 +424,9 @@ export default function AdsWizard({ props }) {
                     flex: 1,
                     padding: '9px 4px',
                     borderRadius: '10px',
-                    border: goldLine,
-                    background: active ? champagneGrad : 'rgba(11, 17, 23, 0.7)',
-                    color: active ? '#0E151C' : '#94A3B8',
+                    border: kubaLine,
+                    background: active ? kubaGrad : '#090F17',
+                    color: active ? '#070C12' : '#94A3B8',
                     fontWeight: '800',
                     fontSize: '12px',
                     cursor: 'pointer'
@@ -441,60 +451,59 @@ export default function AdsWizard({ props }) {
             <button type="button" onClick={() => setCompletions(p => Number(p) + 10)} style={counterBtn}>+</button>
           </div>
 
-          <span style={stepLabel}>Pago por usuario ($TGM)</span>
+          <span style={stepLabel}>Pago por usuario ($CUP)</span>
           <div style={{ display: 'flex', gap: '10px', marginBottom: '18px' }}>
-            <button type="button" onClick={() => safeSetReward(Number(rewardPerGema) - 1)} style={counterBtn}>-</button>
+            <button type="button" onClick={() => safeSetReward(Number(rewardPerCup) - 1)} style={counterBtn}>-</button>
             <input
               type="number"
-              step="1"
+              step="0.5"
               min="1"
-              max="50"
-              value={rewardPerGema}
-              onChange={(e) => setRewardPerGema(e.target.value === '' ? '' : Number(e.target.value))}
+              value={rewardPerCup}
+              onChange={(e) => setRewardPerCup(e.target.value === '' ? '' : Number(e.target.value))}
               onBlur={(e) => safeSetReward(e.target.value)}
               style={counterInput}
             />
-            <button type="button" onClick={() => safeSetReward(Number(rewardPerGema) + 1)} style={counterBtn}>+</button>
+            <button type="button" onClick={() => safeSetReward(Number(rewardPerCup) + 1)} style={counterBtn}>+</button>
           </div>
 
-          <div style={{ background: 'rgba(11, 17, 23, 0.78)', border: goldLine, borderRadius: '14px', padding: '14px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ fontWeight: '800', fontSize: '12px', color: '#F3F4F6', borderBottom: '1px solid rgba(212, 175, 122, 0.18)', paddingBottom: '6px' }}>
-              DESGLOSE DE CAMPAÑA
+          <div style={{ background: '#090F17', border: kubaLine, borderRadius: '14px', padding: '14px', marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ fontWeight: '800', fontSize: '12px', color: '#F1F5F9', borderBottom: '1px solid rgba(56, 189, 248, 0.18)', paddingBottom: '6px' }}>
+              DESGLOSE DE CAMPAÑA • TASA: 1 USD = {cupRate} $CUP
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
               <span style={{ color: '#94A3B8' }}>Fondo de Recompensas:</span>
-              <span style={{ color: '#F3F4F6', fontWeight: '700' }}>{baseCostCredits} Créditos</span>
+              <span style={{ color: '#F1F5F9', fontWeight: '700' }}>{baseCostCup.toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
               <span style={{ color: '#94A3B8' }}>Distribución Matriz (20%):</span>
-              <span style={{ color: '#F3F4F6', fontWeight: '700' }}>{referralFeeCredits} Créditos</span>
+              <span style={{ color: '#F1F5F9', fontWeight: '700' }}>{referralFeeCup.toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
               <span style={{ color: '#94A3B8' }}>Fee Operativo (10%):</span>
-              <span style={{ color: '#F3F4F6', fontWeight: '700' }}>{adminFeeCredits} Créditos</span>
+              <span style={{ color: '#F1F5F9', fontWeight: '700' }}>{adminFeeCup.toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP</span>
             </div>
-            <div style={{ marginTop: '6px', paddingTop: '10px', borderTop: '1px dashed rgba(212, 175, 122, 0.25)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: '800', fontSize: '11px', color: '#D4AF7A', textTransform: 'uppercase' }}>Inversión Requerida</span>
+            <div style={{ marginTop: '6px', paddingTop: '10px', borderTop: '1px dashed rgba(56, 189, 248, 0.25)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontWeight: '800', fontSize: '11px', color: '#38BDF8', textTransform: 'uppercase' }}>Inversión Requerida</span>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontWeight: '900', fontSize: '18px', color: '#E2C290' }}>
-                  {totalCreditsCost} <span style={{ fontSize: '11px', color: '#94A3B8' }}>Créditos</span>
+                <div style={{ fontWeight: '900', fontSize: '18px', color: '#38BDF8' }}>
+                  {totalCupCost.toLocaleString('en-US', { maximumFractionDigits: 2 })} <span style={{ fontSize: '11px', color: '#94A3B8' }}>$CUP</span>
                 </div>
-                <div style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600' }}>~ ${totalUsdtCost.toFixed(3)} USDT</div>
+                <div style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600' }}>~ ${totalUsdtCost.toFixed(3)} USD</div>
               </div>
             </div>
           </div>
 
           {depositBalanceUsdt >= totalUsdtCost ? (
-            <button type="button" onClick={handleCreateTaskWithVault} disabled={isGenerating} style={champagneBtn}>
+            <button type="button" onClick={handleCreateTaskWithVault} disabled={isGenerating} style={kubaBtn}>
               {isGenerating ? 'PROCESANDO...' : 'ACTIVAR CAMPAÑA'}
             </button>
           ) : (
             <>
-              <div style={{ textAlign: 'center', marginBottom: '12px', fontSize: '12px', color: '#E2C290', fontWeight: '700' }}>
+              <div style={{ textAlign: 'center', marginBottom: '12px', fontSize: '12px', color: '#38BDF8', fontWeight: '700' }}>
                 Fondos insuficientes en bóveda
               </div>
-              <button type="button" onClick={() => { setRechargeAmount(Math.ceil(totalUsdtCost)); setRecharging(true); }} style={champagneBtn}>
-                RECARGAR CRÉDITOS
+              <button type="button" onClick={() => { setRechargeAmount(Math.max(5, Math.ceil(totalUsdtCost))); setRecharging(true); }} style={kubaBtn}>
+                RECARGAR BÓVEDA
               </button>
             </>
           )}
