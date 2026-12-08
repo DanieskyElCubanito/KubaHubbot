@@ -1,4 +1,4 @@
-// 🔥 BLINDAJE: Eliminamos la dependencia de 'axios' y usamos 'fetch' nativo 
+// 🔥 BLINDAJE: Eliminamos la dependencia de 'axios' y usamos 'fetch' nativo
 // para evitar caídas del servidor por librerías faltantes.
 
 export const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
