@@ -6,7 +6,10 @@ import AdsMarket from './AdsMarket.jsx';
 import AdsActivity from './AdsActivity.jsx';
 import AdsWizard from './AdsWizard.jsx';
 
-export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
+const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
+const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+
+export default function AdsTab({ userData, setUserData, t, lang, setLang, appConfig }) {
   const [view, setView] = useState('list'); // list | activity | wizard
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
@@ -27,8 +30,17 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
   const [gigaReady, setGigaReady] = useState(false);
   const [playingAd, setPlayingAd] = useState(false);
 
+  const cupRate = Number(
+    appConfig?.cup_rate ??
+      userData?.cup_rate ??
+      userData?.cup_price ??
+      300
+  );
+
+  const defaultRewardCup = Number((2.5 * cupRate / 1000).toFixed(2)) || 10;
+
   const [completions, setCompletions] = useState(100);
-  const [rewardPerGema, setRewardPerGema] = useState(2.5);
+  const [rewardPerCup, setRewardPerCup] = useState(defaultRewardCup);
 
   const [recharging, setRecharging] = useState(false);
   const [rechargeMethod, setRechargeMethod] = useState('gram');
@@ -48,9 +60,9 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
   const apiHeaders = { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': WebApp.initData || '' };
 
   const TASK_TYPES = [
-    { id: 'bot', icon: TaskIcons.bot('#10B981'), title: t('ads_type_bot') || 'Bot', desc: 'Interacción con bot', color: '#10B981', autoName: 'Campaña Bot' },
-    { id: 'channel', icon: TaskIcons.channel('#06B6D4'), title: t('ads_type_group') || 'Canal', desc: 'Miembros reales', color: '#06B6D4', autoName: 'Campaña Comunidad' },
-    { id: 'promo', icon: TaskIcons.promo('#8B5CF6'), title: t('ads_type_promo') || 'Tráfico', desc: 'Visitas web o referidos', color: '#8B5CF6', autoName: 'Campaña Tráfico' }
+    { id: 'bot', icon: TaskIcons.bot('#38BDF8'), title: t?.('ads_type_bot') || 'Bot', desc: 'Interacción con bot', color: '#38BDF8', autoName: 'Campaña Bot' },
+    { id: 'channel', icon: TaskIcons.channel('#38BDF8'), title: t('ads_type_group') || 'Canal', desc: 'Miembros reales', color: '#38BDF8', autoName: 'Campaña Comunidad' },
+    { id: 'promo', icon: TaskIcons.promo('#38BDF8'), title: t('ads_type_promo') || 'Tráfico', desc: 'Visitas web o referidos', color: '#38BDF8', autoName: 'Campaña Tráfico' }
   ];
 
   const stepsFlow = taskType === 'bot' ? ['type', 'url', 'token', 'budget'] : ['type', 'url', 'budget'];
@@ -151,18 +163,19 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
       if (data && data.success) {
         setTasks(data.tasks || []);
 
-        const todayKey = `gigapub_claimed_${new Date().toISOString().slice(0, 10)}_${userData?.id}`;
+        const todayKey = `kubapub_claimed_${new Date().toISOString().slice(0, 10)}_${userData?.id}`;
         const localClaimed = localStorage.getItem(todayKey) === 'true';
 
         if (data.gigaPubClaimed || localClaimed) {
           setTaskStatus(prev => ({ ...prev, gigapub_daily: 'completed' }));
         }
 
+        const rawRewardCup = data.streakRewardCup ?? data.dailyRewardCup;
         setUserData(prev => ({
           ...prev,
           streak_count: data.streakCount !== undefined ? data.streakCount : prev?.streak_count,
           streak_day: data.streakDay !== undefined ? data.streakDay : prev?.streak_day,
-          streak_reward_tgm: data.streakRewardTgm !== undefined ? data.streakRewardTgm : prev?.streak_reward_tgm
+          streak_reward_cup: rawRewardCup !== undefined ? rawRewardCup : prev?.streak_reward_cup
         }));
       }
     } catch (e) {} finally {
@@ -200,18 +213,19 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
           });
           const data = await res.json();
           if (data.success) {
-            const earnedVal = Number(data.earned_gemas ?? 0);
-            toast.success(`+${earnedVal} $TGM Acreditado`, { id: tid });
+            const earnedCup = Number(data.earned_cup ?? (Number(data.earned_usd || 0) * cupRate) ?? 0);
+            toast.success(`+${earnedCup.toFixed(2)} $CUP Acreditado`, { id: tid });
             setUserData(prev => ({
               ...prev,
               balance: data.balance !== undefined ? data.balance : prev.balance,
+              balance_cup: data.balance_cup !== undefined ? data.balance_cup : prev.balance_cup,
               streak_day: data.streak_day ?? prev.streak_day,
               streak_count: data.streak_day ?? prev.streak_count,
-              streak_reward_tgm: earnedVal > 0 ? earnedVal : prev.streak_reward_tgm
+              streak_reward_cup: earnedCup > 0 ? earnedCup : prev.streak_reward_cup
             }));
 
             setTaskStatus(prev => ({ ...prev, gigapub_daily: 'completed' }));
-            const todayKey = `gigapub_claimed_${new Date().toISOString().slice(0, 10)}_${userData?.id}`;
+            const todayKey = `kubapub_claimed_${new Date().toISOString().slice(0, 10)}_${userData?.id}`;
             localStorage.setItem(todayKey, 'true');
 
             fetchTasks();
@@ -231,7 +245,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
   };
 
   const handleCheckTask = async (task) => {
-    const tid = toast.loading(t('ads_btn_verifying') || 'Verificando...');
+    const tid = toast.loading(t?.('ads_btn_verifying') || 'Verificando...');
     setTaskStatus(prev => ({ ...prev, [task.id]: 'verifying' }));
     try {
       const res = await fetch('/api', {
@@ -241,8 +255,13 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
       });
       const data = await res.json();
       if (data.success) {
-        toast.success(`+${Number((Number(data.reward) * 1000).toFixed(2))} $TGM`, { id: tid });
+        const earnedCup =
+          data.reward_cup !== undefined
+            ? Number(data.reward_cup)
+            : Number((Number(data.reward || 0) * cupRate).toFixed(2));
+        toast.success(`+${earnedCup} $CUP`, { id: tid });
         if (data.balance !== undefined) setUserData(prev => ({ ...prev, balance: data.balance }));
+        if (data.balance_cup !== undefined) setUserData(prev => ({ ...prev, balance_cup: data.balance_cup }));
         setTaskStatus(prev => ({ ...prev, [task.id]: 'completed' }));
         fetchTasks();
       } else {
@@ -277,7 +296,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
   };
 
   const handleDeleteTask = async (taskId) => {
-    if (!window.confirm('¿Confirmas la liquidación y reembolso de esta campaña?')) return;
+    if (!window.confirm('¿Confirmas la liquidación y reembolso de esta campaña en KubaHub?')) return;
     const tid = toast.loading('Liquidando...');
     try {
       const res = await fetch('/api', {
@@ -373,12 +392,13 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
 
   const handleCreateTaskWithVault = async () => {
     setIsGenerating(true);
-    const tid = toast.loading('Desplegando...');
+    const tid = toast.loading('Desplegando en KubaHub...');
     try {
+      const rewardUsd = cupRate > 0 ? rewardPerCup / cupRate : 0;
       const res = await fetch('/api', {
         method: 'POST',
         headers: apiHeaders,
-        body: JSON.stringify({ creator_id: userData?.id, action: 'create-task', type: taskType, title: TASK_TYPES.find(item => item.id === taskType)?.autoName, url: targetUrl, bot_token: botToken, completions_total: completions, reward: rewardPerGema / 1000, validation_code: validationCode })
+        body: JSON.stringify({ creator_id: userData?.id, action: 'create-task', type: taskType, title: TASK_TYPES.find(item => item.id === taskType)?.autoName, url: targetUrl, bot_token: botToken, completions_total: completions, reward: rewardUsd, reward_cup: rewardPerCup, validation_code: validationCode })
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error);
@@ -455,15 +475,17 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
     setValidationCode('');
   };
 
-  const baseCostCredits = completions * rewardPerGema;
-  const referralFeeCredits = Math.floor(baseCostCredits * 0.20);
-  const adminFeeCredits = Math.floor(baseCostCredits * 0.10);
-  const totalCreditsCost = baseCostCredits + referralFeeCredits + adminFeeCredits;
-  const totalUsdtCost = totalCreditsCost / 1000;
+  const baseCostCup = completions * rewardPerCup;
+  const referralFeeCup = Math.floor(baseCostCup * 0.20);
+  const adminFeeCup = Math.floor(baseCostCup * 0.10);
+  const totalCupCost = baseCostCup + referralFeeCup + adminFeeCup;
+  const totalUsdtCost = cupRate > 0 ? totalCupCost / cupRate : 0;
 
   const sharedProps = {
     tasks,
     userData,
+    appConfig,
+    cupRate,
     taskStatus,
     verifyInputs,
     setVerifyInputs,
@@ -495,15 +517,15 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
     setValidationCode,
     completions,
     setCompletions,
-    rewardPerGema,
-    setRewardPerGema,
+    rewardPerCup,
+    setRewardPerCup,
     isVerifying,
     handleVerifyUrl,
     depositBalanceUsdt,
-    baseCostCredits,
-    referralFeeCredits,
-    adminFeeCredits,
-    totalCreditsCost,
+    baseCostCup,
+    referralFeeCup,
+    adminFeeCup,
+    totalCupCost,
     totalUsdtCost,
     handleCreateTaskWithVault,
     isGenerating,
@@ -532,24 +554,53 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
   const calculatedEditCost = calculateEditCost();
 
   return (
-    <div style={{ color: '#F3F4F6', paddingBottom: '20px' }}>
-      <Toaster containerStyle={{ zIndex: 9999999 }} toastOptions={{ style: { background: '#1F2937', color: '#F3F4F6', border: '1px solid rgba(255,255,255,0.1)' } }} />
+    <div style={{ color: '#F1F5F9', paddingBottom: '20px' }}>
+      <Toaster
+        containerStyle={{ zIndex: 9999999 }}
+        toastOptions={{
+          style: {
+            background: '#0D1520',
+            color: '#F1F5F9',
+            border: kubaBorder
+          }
+        }}
+      />
 
       {view === 'activity' && (
         <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
           <button
             type="button"
             onClick={() => setView('list')}
-            style={{ flex: 1, padding: '12px', borderRadius: '14px', fontWeight: '800', fontSize: '13px', border: 'none', cursor: 'pointer', background: 'rgba(255,255,255,0.03)', color: '#9CA3AF' }}
+            style={{
+              flex: 1,
+              padding: '12px',
+              borderRadius: '14px',
+              fontWeight: '800',
+              fontSize: '13px',
+              border: kubaBorder,
+              cursor: 'pointer',
+              background: '#090F17',
+              color: '#94A3B8'
+            }}
           >
-            {t('ads_tab_market') || 'MERCADO'}
+            {t?.('ads_tab_market') || 'MERCADO'}
           </button>
           <button
             type="button"
             onClick={() => setView('activity')}
-            style={{ flex: 1, padding: '12px', borderRadius: '14px', fontWeight: '800', fontSize: '13px', border: 'none', cursor: 'pointer', background: 'linear-gradient(135deg, #4F46E5, #7C3AED)', color: '#ffffff' }}
+            style={{
+              flex: 1,
+              padding: '12px',
+              borderRadius: '14px',
+              fontWeight: '800',
+              fontSize: '13px',
+              border: '1px solid rgba(56, 189, 248, 0.55)',
+              cursor: 'pointer',
+              background: kubaGrad,
+              color: '#070C12'
+            }}
           >
-            {t('ads_tab_my_ads') || 'MIS CAMPAÑAS'}
+            {t?.('ads_tab_my_ads') || 'MIS CAMPAÑAS'}
           </button>
         </div>
       )}
@@ -559,17 +610,19 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
       {view === 'wizard' && <AdsWizard props={sharedProps} />}
 
       {showEditModal && editingTask && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5, 7, 10, 0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', zIndex: 100000, backdropFilter: 'blur(8px)' }}>
-          <div style={{ ...neon.card, width: '100%', maxWidth: '340px', marginBottom: 0, borderColor: 'rgba(255,255,255,0.1)', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h3 style={{ margin: '0 0 16px 0', color: '#F9FAFB', fontSize: '16px', fontWeight: '800', letterSpacing: '0.5px' }}>{t('ads_edit_title') || 'CONFIGURAR CAMPAÑA'}</h3>
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(7, 12, 18, 0.86)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', zIndex: 100000, backdropFilter: 'blur(8px)' }}>
+          <div style={{ ...neon.card, width: '100%', maxWidth: '340px', marginBottom: 0, maxHeight: '90vh', overflowY: 'auto' }}>
+            <h3 style={{ margin: '0 0 16px 0', color: '#F1F5F9', fontSize: '16px', fontWeight: '800', letterSpacing: '0.5px' }}>
+              {t?.('ads_edit_title') || 'CONFIGURAR CAMPAÑA'}
+            </h3>
 
             <div style={{ marginBottom: '12px' }}>
-              <label style={neon.label}>{t('ads_label_title') || 'TÍTULO PÚBLICO'}</label>
+              <label style={neon.label}>{t?.('ads_label_title') || 'TÍTULO PÚBLICO'}</label>
               <input style={neon.input} value={editingTask.title} onChange={(e) => setEditingTask({ ...editingTask, title: e.target.value })} />
             </div>
 
             <div style={{ marginBottom: '12px' }}>
-              <label style={neon.label}>{t('ads_label_url') || 'ENLACE / DESTINO'}</label>
+              <label style={neon.label}>{t?.('ads_label_url') || 'ENLACE / DESTINO'}</label>
               <input style={neon.input} value={editingTask.url} onChange={(e) => setEditingTask({ ...editingTask, url: e.target.value })} />
             </div>
 
@@ -581,28 +634,28 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang }) {
               <div style={{ flex: 1 }}>
                 <label style={neon.label}>ICONO VISUAL</label>
                 <select style={{ ...neon.input, padding: '12px', appearance: 'none' }} value={editingTask.logo} onChange={(e) => setEditingTask({ ...editingTask, logo: e.target.value })}>
-                  <option value="crypto">💎 Cripto</option>
-                  <option value="game">🎮 Juego Web3</option>
-                  <option value="money">💵 Finanzas</option>
-                  <option value="web3">🌐 Web3</option>
-                  <option value="bot">🤖 Bot</option>
-                  <option value="channel">📢 Canal</option>
+                  <option value="crypto">Cripto</option>
+                  <option value="game">Juego Web3</option>
+                  <option value="money">Finanzas</option>
+                  <option value="web3">Web3</option>
+                  <option value="bot">Bot</option>
+                  <option value="channel">Canal</option>
                 </select>
               </div>
             </div>
 
-            <div style={{ marginBottom: '24px', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <label style={{ ...neon.label, color: '#F3F4F6' }}>AGREGAR NUEVOS CUPOS (OPCIONAL)</label>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+            <div style={{ marginBottom: '24px', padding: '16px', background: '#090F17', borderRadius: '16px', border: kubaBorder }}>
+              <label style={{ ...neon.label, color: '#F1F5F9' }}>AGREGAR NUEVOS CUPOS (OPCIONAL)</label>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px', marginBottom: '10px' }}>
                 <button type="button" onClick={() => setEditingTask(prev => ({ ...prev, addCompletions: Math.max(0, prev.addCompletions - 10) }))} style={{ ...neon.btnActionCalc, width: '40px', height: '40px', fontSize: '20px' }}>-</button>
                 <input type="number" style={{ ...neon.inputCalc, padding: '8px', fontSize: '18px' }} value={editingTask.addCompletions} onChange={(e) => setEditingTask(prev => ({ ...prev, addCompletions: Number(e.target.value) || 0 }))} />
                 <button type="button" onClick={() => setEditingTask(prev => ({ ...prev, addCompletions: prev.addCompletions + 10 }))} style={{ ...neon.btnActionCalc, width: '40px', height: '40px', fontSize: '20px' }}>+</button>
               </div>
-              <div style={{ fontSize: '12px', color: '#9CA3AF', marginBottom: '12px', textAlign: 'center' }}>
-                Saldo de Bóveda: {depositBalanceUsdt.toFixed(4)} USDT ({(depositBalanceUsdt * 1000).toLocaleString()} créditos)
+              <div style={{ fontSize: '12px', color: '#94A3B8', textAlign: 'center' }}>
+                Saldo de Bóveda: {depositBalanceUsdt.toFixed(4)} USDT ({(depositBalanceUsdt * cupRate).toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP)
               </div>
               {calculatedEditCost !== 0 && (
-                <div style={{ fontSize: '12px', color: depositBalanceUsdt >= calculatedEditCost ? '#10B981' : '#EF4444', marginTop: '12px', fontWeight: '800', textAlign: 'center' }}>
+                <div style={{ fontSize: '12px', color: depositBalanceUsdt >= calculatedEditCost ? '#38BDF8' : '#EF4444', marginTop: '10px', fontWeight: '800', textAlign: 'center' }}>
                   {calculatedEditCost > 0 ? `Costo total del ajuste: $${calculatedEditCost} USDT` : `Reembolso por ajuste: +$${Math.abs(calculatedEditCost)} USDT`}
                 </div>
               )}
