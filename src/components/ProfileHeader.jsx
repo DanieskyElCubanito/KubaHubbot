@@ -237,7 +237,7 @@ export default function ProfileHeader({ userData, t, lang, setLang, appConfig })
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '8px',
-          padding: '6px 2px 14px 2px',
+          padding: '6px 2px 14px 2px', 
           borderBottom: '1px solid rgba(56, 189, 248, 0.18)',
           marginBottom: '16px',
           flexWrap: 'wrap'
