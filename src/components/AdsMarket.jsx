@@ -3,13 +3,13 @@ import toast from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 import { TaskIcons } from './AdsStyles';
 
-const goldBorder = '1px solid rgba(212, 175, 122, 0.35)';
-const champagneGrad = 'linear-gradient(135deg, #E2C290 0%, #B88E56 100%)';
-const slateCard = 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)';
+const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
+const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+const hubCard = 'linear-gradient(145deg, #0D1520 0%, #132030 100%)';
 
 const SvgIcon = {
   globe: (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4AF7A" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <path d="M2 12h20" />
       <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -29,37 +29,39 @@ const SvgIcon = {
 };
 
 const cardPanel = {
-  background: slateCard,
-  border: goldBorder,
+  background: hubCard,
+  border: kubaBorder,
   borderRadius: '18px',
   padding: '16px',
   marginBottom: '14px',
-  boxShadow: '0 8px 24px rgba(11, 17, 23, 0.45), inset 0 1px 0 rgba(226, 194, 144, 0.14)'
+  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)'
 };
 
 const darkActionBtn = {
-  background: '#0E151C',
-  border: goldBorder,
+  background: '#090F17',
+  border: kubaBorder,
   borderRadius: '10px',
-  color: '#F3F4F6',
+  color: '#F1F5F9',
   fontWeight: '700',
   cursor: 'pointer',
-  boxShadow: 'inset 0 1px 0 rgba(226, 194, 144, 0.12)'
+  boxShadow: 'inset 0 1px 0 rgba(56, 189, 248, 0.12)'
 };
 
-const champagneActionBtn = {
-  background: champagneGrad,
-  border: '1px solid rgba(226, 194, 144, 0.65)',
+const kubaActionBtn = {
+  background: kubaGrad,
+  border: '1px solid rgba(56, 189, 248, 0.55)',
   borderRadius: '10px',
-  color: '#0E151C',
+  color: '#070C12',
   fontWeight: '800',
-  cursor: 'pointer'
+  cursor: 'pointer',
+  boxShadow: '0 4px 14px rgba(2, 132, 199, 0.3)'
 };
 
 export default function AdsMarket({ props }) {
   const {
     tasks,
     userData,
+    appConfig,
     taskStatus,
     verifyInputs,
     setVerifyInputs,
@@ -79,7 +81,14 @@ export default function AdsMarket({ props }) {
   const [promoCode, setPromoCode] = useState('');
   const [redeemingPromo, setRedeemingPromo] = useState(false);
 
-  const activeTasks = tasks
+  const cupRate = Number(
+    appConfig?.cup_rate ??
+      userData?.cup_rate ??
+      userData?.cup_price ??
+      300
+  );
+
+  const activeTasks = (tasks || [])
     .filter((item) => item.status === 'active')
     .map((item) => ({ ...item, type: item.type || 'promo' }))
     .sort((a, b) => (a.is_completed === b.is_completed ? 0 : a.is_completed ? 1 : -1));
@@ -100,24 +109,24 @@ export default function AdsMarket({ props }) {
       ? websites
       : botsAndApps;
 
-  const todayKey = userData?.id ? `gigapub_claimed_${new Date().toISOString().slice(0, 10)}_${userData.id}` : '';
+  const todayKey = userData?.id ? `kubapub_claimed_${new Date().toISOString().slice(0, 10)}_${userData.id}` : '';
   const localClaimed = todayKey ? localStorage.getItem(todayKey) === 'true' : false;
   const gigaClaimed = taskStatus['gigapub_daily'] === 'completed' || localClaimed;
 
   const rawStreak = Number(userData?.streak_day ?? userData?.streak_count ?? 1);
   const streakCount = Number.isFinite(rawStreak) && rawStreak >= 1 ? Math.min(7, Math.floor(rawStreak)) : 1;
 
-  const serverRewardTgm = Number(userData?.streak_reward_tgm ?? userData?.daily_reward_tgm);
-  const streakRewardTgm =
-    Number.isFinite(serverRewardTgm) && serverRewardTgm > 0
-      ? Number(serverRewardTgm.toFixed(2))
-      : streakCount;
+  const serverRewardCup = Number(userData?.streak_reward_cup ?? userData?.daily_reward_cup);
+  const streakRewardCup =
+    Number.isFinite(serverRewardCup) && serverRewardCup > 0
+      ? Number(serverRewardCup.toFixed(2))
+      : Number((streakCount * cupRate).toFixed(2));
 
   const displayName =
     userData?.username && userData.username !== 'Usuario'
       ? userData.username
-      : WebApp.initDataUnsafe?.user?.first_name || 'User123';
-  const avatarLetter = String(displayName).charAt(0).toUpperCase() || 'U';
+      : WebApp.initDataUnsafe?.user?.first_name || 'KubaUser';
+  const avatarLetter = String(displayName).charAt(0).toUpperCase() || 'K';
   const photoUrl = WebApp.initDataUnsafe?.user?.photo_url;
   const currentLang = String(lang || 'es').toUpperCase();
 
@@ -125,7 +134,7 @@ export default function AdsMarket({ props }) {
     if (typeof setLang === 'function') {
       const next = String(lang || 'es').toLowerCase() === 'es' ? 'en' : 'es';
       setLang(next);
-      try { localStorage.setItem('click_lang', next); } catch {}
+      try { localStorage.setItem('kubacup_lang', next); } catch {}
     }
   };
 
@@ -133,7 +142,7 @@ export default function AdsMarket({ props }) {
     const cleanCode = promoCode.trim();
     if (!cleanCode) return toast.error('Ingresa un código promocional.');
     setRedeemingPromo(true);
-    const tid = toast.loading('Validando código...');
+    const tid = toast.loading('Validando código en KubaHub...');
     try {
       const res = await fetch('/api', {
         method: 'POST',
@@ -175,7 +184,11 @@ export default function AdsMarket({ props }) {
     const status = taskStatus[task.id];
     const isCompleted = task.is_completed || status === 'completed';
     const isCreator = String(task.creator_id) === String(userData?.id);
-    const rewardTgm = Math.round(Number(task.reward || 0) * 1000);
+    const rewardCup =
+      task.reward_cup !== undefined
+        ? Number(task.reward_cup || 0)
+        : Number((Number(task.reward || 0) * cupRate).toFixed(2));
+
     const meta = getTaskMeta(task);
     const iconRenderer = TaskIcons[task.logo] || TaskIcons[meta.iconKey] || TaskIcons.promo;
 
@@ -198,15 +211,15 @@ export default function AdsMarket({ props }) {
               width: '40px',
               height: '40px',
               borderRadius: '11px',
-              background: '#0E151C',
-              border: goldBorder,
+              background: '#090F17',
+              border: kubaBorder,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0
             }}
           >
-            {iconRenderer ? iconRenderer('#D4AF7A') : null}
+            {iconRenderer ? iconRenderer('#38BDF8') : null}
           </div>
 
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -214,7 +227,7 @@ export default function AdsMarket({ props }) {
               style={{
                 fontSize: '14px',
                 fontWeight: '700',
-                color: '#F3F4F6',
+                color: '#F1F5F9',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis'
@@ -225,8 +238,8 @@ export default function AdsMarket({ props }) {
             <div style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600', marginTop: '1px' }}>
               {meta.label}
             </div>
-            <div style={{ fontSize: '13px', fontWeight: '800', color: '#E2C290', marginTop: '3px' }}>
-              +{rewardTgm} $TGM
+            <div style={{ fontSize: '13px', fontWeight: '800', color: '#38BDF8', marginTop: '3px' }}>
+              +{rewardCup} $CUP
             </div>
           </div>
         </div>
@@ -247,12 +260,12 @@ export default function AdsMarket({ props }) {
               {task.validation_code && (
                 <input
                   style={{
-                    background: '#0E151C',
-                    border: goldBorder,
+                    background: '#090F17',
+                    border: kubaBorder,
                     borderRadius: '8px',
                     padding: '4px 8px',
                     fontSize: '11px',
-                    color: '#F3F4F6',
+                    color: '#F1F5F9',
                     width: '96px'
                   }}
                   placeholder="Código"
@@ -263,7 +276,7 @@ export default function AdsMarket({ props }) {
               <button
                 type="button"
                 onClick={() => handleCheckTask(task)}
-                style={{ ...champagneActionBtn, padding: '8px 18px', fontSize: '13px' }}
+                style={{ ...kubaActionBtn, padding: '8px 18px', fontSize: '13px' }}
               >
                 Cobrar
               </button>
@@ -299,7 +312,7 @@ export default function AdsMarket({ props }) {
   ];
 
   return (
-    <div className="fade-in" style={{ color: '#F3F4F6' }}>
+    <div className="fade-in" style={{ color: '#F1F5F9' }}>
       {/* Cabecera superior */}
       <div
         style={{
@@ -314,7 +327,7 @@ export default function AdsMarket({ props }) {
             <img
               src={photoUrl}
               alt="Avatar"
-              style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', border: goldBorder }}
+              style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', border: kubaBorder }}
             />
           ) : (
             <div
@@ -322,31 +335,36 @@ export default function AdsMarket({ props }) {
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                background: slateCard,
-                border: goldBorder,
+                background: hubCard,
+                border: kubaBorder,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontWeight: '800',
                 fontSize: '13px',
-                color: '#E2C290'
+                color: '#38BDF8'
               }}
             >
               {avatarLetter}
             </div>
           )}
-          <span style={{ fontSize: '15px', fontWeight: '700', color: '#F3F4F6' }}>{displayName}</span>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '15px', fontWeight: '700', color: '#F1F5F9' }}>{displayName}</span>
+            <span style={{ fontSize: '10px', fontWeight: '700', color: '#38BDF8', letterSpacing: '0.6px' }}>
+              KUBAHUB • MISIONES
+            </span>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={handleToggleLang}
           style={{
-            background: '#141D26',
-            border: goldBorder,
+            background: '#0D1520',
+            border: kubaBorder,
             borderRadius: '10px',
             padding: '5px 10px',
-            color: '#F3F4F6',
+            color: '#F1F5F9',
             fontSize: '12px',
             fontWeight: '700',
             display: 'inline-flex',
@@ -362,7 +380,7 @@ export default function AdsMarket({ props }) {
 
       {/* Recompensa Diaria (1 a 7) */}
       <div style={cardPanel}>
-        <div style={{ textAlign: 'center', fontSize: '15px', fontWeight: '700', color: '#F3F4F6', marginBottom: '14px' }}>
+        <div style={{ textAlign: 'center', fontSize: '15px', fontWeight: '700', color: '#F1F5F9', marginBottom: '14px' }}>
           {t?.('ads_daily_reward_title') || 'Recompensa Diaria'}
         </div>
 
@@ -384,14 +402,14 @@ export default function AdsMarket({ props }) {
                     justifyContent: 'center',
                     fontSize: '13px',
                     fontWeight: '700',
-                    color: done ? '#E2C290' : isCurrent ? '#F3F4F6' : '#94A3B8',
+                    color: done ? '#38BDF8' : isCurrent ? '#F1F5F9' : '#94A3B8',
                     background: isCurrent && !gigaClaimed
-                      ? 'radial-gradient(circle, rgba(226, 194, 144, 0.24) 0%, #0E151C 78%)'
-                      : '#0E151C',
+                      ? 'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, #090F17 78%)'
+                      : '#090F17',
                     border: isCurrent && !gigaClaimed
-                      ? '1.5px solid rgba(226, 194, 144, 0.75)'
-                      : goldBorder,
-                    boxShadow: isCurrent && !gigaClaimed ? '0 0 12px rgba(212, 175, 122, 0.28)' : 'none',
+                      ? '1.5px solid rgba(56, 189, 248, 0.75)'
+                      : kubaBorder,
+                    boxShadow: isCurrent && !gigaClaimed ? '0 0 12px rgba(56, 189, 248, 0.28)' : 'none',
                     flexShrink: 0
                   }}
                 >
@@ -402,7 +420,7 @@ export default function AdsMarket({ props }) {
                     style={{
                       flex: 1,
                       height: '1px',
-                      background: 'rgba(212, 175, 122, 0.24)',
+                      background: 'rgba(56, 189, 248, 0.24)',
                       minWidth: '4px'
                     }}
                   />
@@ -428,7 +446,7 @@ export default function AdsMarket({ props }) {
             ? t?.('ads_daily_come_back') || 'Racha Reclamada Hoy'
             : playingAd
             ? 'Validando...'
-            : `Reclamar Racha Diaria (+${streakRewardTgm} $TGM)`}
+            : `Reclamar Racha Diaria (+${streakRewardCup} $CUP)`}
         </button>
       </div>
 
@@ -441,11 +459,11 @@ export default function AdsMarket({ props }) {
           placeholder="Código promo..."
           style={{
             flex: 1,
-            background: '#0E151C',
-            border: goldBorder,
+            background: '#090F17',
+            border: kubaBorder,
             borderRadius: '12px',
             padding: '11px 14px',
-            color: '#F3F4F6',
+            color: '#F1F5F9',
             fontSize: '14px',
             outline: 'none'
           }}
@@ -455,7 +473,7 @@ export default function AdsMarket({ props }) {
           onClick={handleRedeemPromo}
           disabled={redeemingPromo}
           style={{
-            ...champagneActionBtn,
+            ...kubaActionBtn,
             padding: '11px 22px',
             fontSize: '14px',
             whiteSpace: 'nowrap'
@@ -516,9 +534,9 @@ export default function AdsMarket({ props }) {
                 fontSize: '12px',
                 fontWeight: '700',
                 cursor: 'pointer',
-                color: active ? '#0E151C' : '#94A3B8',
-                background: active ? champagneGrad : '#0E151C',
-                border: active ? '1px solid rgba(226, 194, 144, 0.65)' : goldBorder
+                color: active ? '#070C12' : '#94A3B8',
+                background: active ? kubaGrad : '#090F17',
+                border: active ? '1px solid rgba(56, 189, 248, 0.55)' : kubaBorder
               }}
             >
               {opt.label}
