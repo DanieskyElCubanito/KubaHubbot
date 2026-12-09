@@ -127,27 +127,39 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
     appConfig?.cup_rate ??
       userData?.cup_rate ??
       userData?.cup_price ??
-      300
+      0
   );
 
-  const defaultPercent = Number(
+  const panelPercent = Number(
     appConfig?.referral_percent ??
       userData?.referral_percent ??
-      20
+      0
   );
 
   const minWithdrawCup = Number(
     appConfig?.min_withdraw_cup ??
       userData?.min_withdraw_cup ??
-      500
+      0
   );
 
-  const [sysPercent, setSysPercent] = useState(defaultPercent);
-  const [sysBonusCup, setSysBonusCup] = useState(0);
+  const panelBonusCup = Number(
+    appConfig?.referral_bonus_cup ??
+      appConfig?.referral_bonus ??
+      userData?.referral_bonus_cup ??
+      userData?.referral_bonus ??
+      0
+  );
+
+  const [sysPercent, setSysPercent] = useState(panelPercent);
+  const [sysBonusCup, setSysBonusCup] = useState(panelBonusCup);
 
   useEffect(() => {
-    setSysPercent(defaultPercent);
-  }, [defaultPercent]);
+    setSysPercent(panelPercent);
+  }, [panelPercent]);
+
+  useEffect(() => {
+    setSysBonusCup(panelBonusCup);
+  }, [panelBonusCup]);
 
   const fetchReferrals = useCallback(async () => {
     setLoading(true);
@@ -160,10 +172,12 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
         if (data.sys_percent !== undefined && Number.isFinite(Number(data.sys_percent))) {
           setSysPercent(Number(data.sys_percent));
         }
-        if (data.sys_bonus !== undefined && Number.isFinite(Number(data.sys_bonus))) {
-          setSysBonusCup(Number((Number(data.sys_bonus) * cupRate).toFixed(2)));
-        } else if (data.sys_bonus_cup !== undefined && Number.isFinite(Number(data.sys_bonus_cup))) {
+
+        if (data.sys_bonus_cup !== undefined && Number.isFinite(Number(data.sys_bonus_cup))) {
           setSysBonusCup(Number(data.sys_bonus_cup));
+        } else if (data.sys_bonus !== undefined && Number.isFinite(Number(data.sys_bonus))) {
+          const rawBonus = Number(data.sys_bonus);
+          setSysBonusCup(cupRate > 0 ? Number((rawBonus * cupRate).toFixed(2)) : rawBonus);
         }
       }
     } catch {
@@ -177,7 +191,8 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
     if (userId) fetchReferrals();
   }, [userId, fetchReferrals]);
 
-  const minThresholdUsd = cupRate > 0 ? Math.min(0.05, minWithdrawCup / cupRate) : 0.05;
+  const minThresholdUsd =
+    cupRate > 0 && minWithdrawCup > 0 ? Math.min(0.05, minWithdrawCup / cupRate) : 0;
 
   const enrichedReferrals = referralsList.map((ref) => {
     const isHuman = Boolean(ref.is_human);
@@ -185,9 +200,9 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
     const childTotalUSDT = Number(ref.total_earnings || 0);
     const isActive = !isBlocked && childTotalUSDT >= minThresholdUsd;
 
-    let generatedTotalUSDT = childTotalUSDT * (sysPercent / 100);
-    if (isActive) {
-      generatedTotalUSDT += sysBonusCup / Math.max(1, cupRate);
+    let generatedTotalUSDT = sysPercent > 0 ? childTotalUSDT * (sysPercent / 100) : 0;
+    if (isActive && sysBonusCup > 0 && cupRate > 0) {
+      generatedTotalUSDT += sysBonusCup / cupRate;
     }
     const generatedCup = isActive ? Number((generatedTotalUSDT * cupRate).toFixed(2)) : 0;
 
@@ -211,7 +226,7 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
       ? pendingList
       : blockedList;
 
-  const backendCupEarnings = Number((Number(earnings || 0) * cupRate).toFixed(2));
+  const backendCupEarnings = cupRate > 0 ? Number((Number(earnings || 0) * cupRate).toFixed(2)) : Number(earnings || 0);
   const computedTeamCup = Number(
     activeList.reduce((acc, item) => acc + item.generatedCup, 0).toFixed(2)
   );
@@ -232,6 +247,9 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
     const text = t?.('share_text') || '¡Entra a KubaHub, completa misiones y gana $CUP con retiros en cripto!';
     WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(text)}`);
   };
+
+  const hasAnyConfigLine =
+    sysPercent > 0 || sysBonusCup > 0 || cupRate > 0 || minWithdrawCup > 0;
 
   return (
     <div className="fade-in" style={{ paddingBottom: '24px', color: '#F1F5F9' }}>
@@ -428,19 +446,35 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
           </div>
         )}
 
-        <div style={{ background: '#090F17', borderRadius: '14px', padding: '14px', marginTop: '14px', border: kubaBorder }}>
-          <p style={{ textAlign: 'center', fontSize: '11px', color: '#94A3B8', margin: 0, lineHeight: '1.55', fontWeight: '600' }}>
-            COMISIÓN DE RED CONFIGURADA:
-            <br />
-            <strong style={{ color: '#38BDF8', fontSize: '12px', display: 'inline-block', margin: '4px 0' }}>
-              {sysPercent}% POR ACTIVIDAD{sysBonusCup > 0 ? ` + ${sysBonusCup} $CUP BONO` : ''}
-            </strong>
-            <br />
-            <span style={{ color: '#F1F5F9' }}>
-              TASA ACTIVA: 1 USD = {cupRate} $CUP • MÍNIMO DE RETIRO: {minWithdrawCup} $CUP
-            </span>
-          </p>
-        </div>
+        {hasAnyConfigLine && (
+          <div style={{ background: '#090F17', borderRadius: '14px', padding: '14px', marginTop: '14px', border: kubaBorder }}>
+            <div style={{ textAlign: 'center', fontSize: '11px', color: '#94A3B8', lineHeight: '1.6', fontWeight: '600', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {sysPercent > 0 && (
+                <div style={{ color: '#38BDF8', fontSize: '12px', fontWeight: '800' }}>
+                  {sysPercent}% POR ACTIVIDAD
+                </div>
+              )}
+
+              {sysBonusCup > 0 && (
+                <div style={{ color: '#38BDF8', fontSize: '12px', fontWeight: '800' }}>
+                  {sysBonusCup} $CUP BONO
+                </div>
+              )}
+
+              {cupRate > 0 && (
+                <div style={{ color: '#F1F5F9' }}>
+                  TASA ACTIVA: 1 USD = {cupRate} $CUP
+                </div>
+              )}
+
+              {minWithdrawCup > 0 && (
+                <div style={{ color: '#F1F5F9' }}>
+                  MÍNIMO DE RETIRO: {minWithdrawCup} $CUP
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
