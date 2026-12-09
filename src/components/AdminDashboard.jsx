@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 
-const goldBorder = '1px solid rgba(212, 175, 122, 0.35)';
-const champagneGrad = 'linear-gradient(135deg, #E2C290 0%, #B88E56 100%)';
-const slateCard = 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)';
+const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
+const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+const hubCard = 'linear-gradient(145deg, #0D1520 0%, #132030 100%)';
 
 const isCupWithdrawal = (w) => {
   const addr = String(w?.wallet_address || '').trim();
@@ -12,50 +12,50 @@ const isCupWithdrawal = (w) => {
 };
 
 const Icons = {
-  shield: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>,
-  search: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E151C" strokeWidth="2.5"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>,
-  ban: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></svg>,
-  restore: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="2"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>,
+  shield: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>,
+  search: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#070C12" strokeWidth="2.5"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>,
+  ban: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F87171" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></svg>,
+  restore: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>,
   trash: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>,
-  refresh: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4AF7A" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg>,
-  wallet: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" /><path d="M3 5v14a2 2 0 0 0 2 2h16v-5" /><path d="M18 12a2 2 0 0 0 0 4h4v-4Z" /></svg>,
-  lock: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>,
-  check: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0E151C" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>,
+  refresh: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2"><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg>,
+  wallet: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" /><path d="M3 5v14a2 2 0 0 0 2 2h16v-5" /><path d="M18 12a2 2 0 0 0 0 4h4v-4Z" /></svg>,
+  lock: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>,
+  check: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#070C12" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>,
   cross: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>,
-  trophy: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 21h8" /><path d="M12 17v4" /><path d="M7 4h10" /><path d="M17 4v8a5 5 0 0 1-10 0V4" /><path d="M7 4H4v3a2 2 0 0 0 2 2h1" /><path d="M17 4h3v3a2 2 0 0 1-2 2h-1" /></svg>,
-  rocket: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" /><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" /><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /></svg>
+  trophy: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 21h8" /><path d="M12 17v4" /><path d="M7 4h10" /><path d="M17 4v8a5 5 0 0 1-10 0V4" /><path d="M7 4H4v3a2 2 0 0 0 2 2h1" /><path d="M17 4h3v3a2 2 0 0 1-2 2h-1" /></svg>,
+  rocket: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" /><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" /><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" /><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /></svg>
 };
 
 const ui = {
   wrapper: {
     minHeight: '100vh',
-    background: '#0B1117',
-    color: '#F3F4F6',
+    background: '#070C12',
+    color: '#F1F5F9',
     padding: '16px 14px 36px 14px',
     boxSizing: 'border-box'
   },
   card: {
-    background: slateCard,
-    border: goldBorder,
+    background: hubCard,
+    border: kubaBorder,
     borderRadius: '18px',
     padding: '18px',
     marginBottom: '14px',
-    boxShadow: '0 8px 24px rgba(11, 17, 23, 0.45), inset 0 1px 0 rgba(226, 194, 144, 0.14)'
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)'
   },
   subBox: {
-    background: '#0E151C',
-    border: goldBorder,
+    background: '#090F17',
+    border: kubaBorder,
     borderRadius: '14px',
     padding: '12px',
     marginBottom: '12px'
   },
   input: {
     width: '100%',
-    background: '#0E151C',
-    border: goldBorder,
+    background: '#090F17',
+    border: kubaBorder,
     borderRadius: '12px',
     padding: '11px 13px',
-    color: '#F3F4F6',
+    color: '#F1F5F9',
     fontSize: '13px',
     outline: 'none',
     marginBottom: '10px',
@@ -64,11 +64,11 @@ const ui = {
   },
   btn: {
     width: '100%',
-    background: champagneGrad,
-    color: '#0E151C',
+    background: kubaGrad,
+    color: '#070C12',
     fontWeight: '800',
     padding: '12px 14px',
-    border: '1px solid rgba(226, 194, 144, 0.65)',
+    border: '1px solid rgba(56, 189, 248, 0.55)',
     borderRadius: '12px',
     cursor: 'pointer',
     display: 'flex',
@@ -77,15 +77,16 @@ const ui = {
     gap: '8px',
     textTransform: 'uppercase',
     fontSize: '12px',
-    letterSpacing: '0.5px'
+    letterSpacing: '0.5px',
+    boxShadow: '0 6px 18px rgba(2, 132, 199, 0.3)'
   },
   btnDark: {
     width: '100%',
-    background: '#0E151C',
-    color: '#F3F4F6',
+    background: '#090F17',
+    color: '#F1F5F9',
     fontWeight: '800',
     padding: '11px 14px',
-    border: goldBorder,
+    border: kubaBorder,
     borderRadius: '12px',
     cursor: 'pointer',
     display: 'flex',
@@ -122,19 +123,20 @@ export default function AdminDashboard({ onExitAdmin }) {
   const [sysConfig, setSysConfig] = useState({
     master_wallet_gram: '',
     master_wallet_usdt_bep20: '',
-    min_withdrawal: 0.50,
-    cup_rate: 1000,
+    min_withdrawal: 1.67,
+    min_withdraw_cup: 500,
+    cup_rate: 300,
     ref_percent: 20,
-    ref_bonus_gemas: 5,
+    ref_bonus_gemas: 0,
     mandatory_channel_1: '',
     mandatory_channel_2: '',
     payment_channel_id: ''
   });
 
-  const [minWithdrawalTGM, setMinWithdrawalTGM] = useState('500');
-  const [cupRateInput, setCupRateInput] = useState('1000');
+  const [minWithdrawalCupInput, setMinWithdrawalCupInput] = useState('500');
+  const [cupRateInput, setCupRateInput] = useState('300');
   const [refPercent, setRefPercent] = useState('20');
-  const [refBonusTGM, setRefBonusTGM] = useState('5');
+  const [refBonusCup, setRefBonusCup] = useState('0');
   const [savingConfig, setSavingConfig] = useState(false);
 
   const [pendingWithdrawals, setPendingWithdrawals] = useState([]);
@@ -145,7 +147,7 @@ export default function AdminDashboard({ onExitAdmin }) {
 
   const [activeEvent, setActiveEvent] = useState(null);
   const [loadingEvent, setLoadingEvent] = useState(false);
-  const [eventTitle, setEventTitle] = useState('Temporada Clasificatoria VIP');
+  const [eventTitle, setEventTitle] = useState('Temporada Clasificatoria KubaHub');
   const [eventType, setEventType] = useState('referral');
   const [eventDays, setEventDays] = useState(7);
   const [prize1, setPrize1] = useState('15 TON');
@@ -157,7 +159,7 @@ export default function AdminDashboard({ onExitAdmin }) {
   const [masterTaskTitle, setMasterTaskTitle] = useState('');
   const [masterTaskUrl, setMasterTaskUrl] = useState('');
   const [masterTaskType, setMasterTaskType] = useState('daily_promo');
-  const [masterTaskReward, setMasterTaskReward] = useState('0.001');
+  const [masterTaskReward, setMasterTaskReward] = useState('0.01');
   const [isDeployingMaster, setIsDeployingMaster] = useState(false);
 
   const [bcText, setBcText] = useState('');
@@ -206,10 +208,15 @@ export default function AdminDashboard({ onExitAdmin }) {
       const data = await res.json();
       if (data.success && data.config) {
         setSysConfig((prev) => ({ ...prev, ...data.config }));
-        setMinWithdrawalTGM(String((Number(data.config.min_withdrawal ?? 0.5) * 1000).toFixed(0)));
-        setCupRateInput(String(Number(data.config.cup_rate || 1000)));
+        const rate = Number(data.config.cup_rate || 300);
+        setCupRateInput(String(rate));
+        const minCup =
+          data.config.min_withdraw_cup != null
+            ? Number(data.config.min_withdraw_cup)
+            : Number((Number(data.config.min_withdrawal ?? 1.67) * rate).toFixed(0));
+        setMinWithdrawalCupInput(String(minCup));
         setRefPercent(String(data.config.ref_percent ?? 20));
-        setRefBonusTGM(String(data.config.ref_bonus_gemas ?? 5));
+        setRefBonusCup(String(data.config.ref_bonus_gemas ?? 0));
       }
     } catch {}
   };
@@ -304,12 +311,17 @@ export default function AdminDashboard({ onExitAdmin }) {
   };
 
   const handleSaveConfig = async () => {
-    if (!minWithdrawalTGM || Number(minWithdrawalTGM) <= 0) return toast.error('Ingresa un mínimo de retiro válido.');
+    const minCupNum = Number(minWithdrawalCupInput);
     const rateNum = Number(cupRateInput);
-    if (!Number.isFinite(rateNum) || rateNum <= 0) return toast.error('Ingresa una tasa CUP válida.');
+    if (!Number.isFinite(minCupNum) || minCupNum <= 0) {
+      return toast.error('Ingresa un mínimo de retiro válido en $CUP.');
+    }
+    if (!Number.isFinite(rateNum) || rateNum <= 0) {
+      return toast.error('Ingresa una tasa $CUP válida.');
+    }
 
-    const usdtMin = Number(minWithdrawalTGM) / 1000;
-    const tid = toast.loading('Asegurando coordenadas maestras...');
+    const usdtMin = Number((minCupNum / rateNum).toFixed(6));
+    const tid = toast.loading('Guardando configuración de KubaHub...');
     setSavingConfig(true);
     try {
       const res = await fetch('/api', {
@@ -320,19 +332,34 @@ export default function AdminDashboard({ onExitAdmin }) {
           config: {
             ...sysConfig,
             min_withdrawal: usdtMin,
+            min_withdraw_cup: minCupNum,
             cup_rate: rateNum,
-            ref_percent: Number(refPercent),
-            ref_bonus_gemas: Number(refBonusTGM)
+            ref_percent: Number(refPercent || 0),
+            ref_bonus_gemas: Number(refBonusCup || 0)
           }
         })
       });
-      const data = await res.json();
-      if (data.success) toast.success('Configuración del Sistema actualizada', { id: tid });
-      else throw new Error(data.error);
-    } catch {
-      toast.error('Error de sincronización', { id: tid });
+
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120)}`);
+      }
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      toast.success('Configuración de KubaHub actualizada', { id: tid });
+      loadSysConfig();
+    } catch (err) {
+      console.error('Error admin-update-config:', err);
+      toast.error(err?.message || 'Error de sincronización', { id: tid, duration: 5000 });
+    } finally {
+      setSavingConfig(false);
     }
-    setSavingConfig(false);
   };
 
   const handleDeleteTask = async (taskId) => {
@@ -380,7 +407,7 @@ export default function AdminDashboard({ onExitAdmin }) {
       const res = await fetch('/api', { method: 'POST', headers: apiHeaders, body: JSON.stringify({ action: 'admin-update-user', targetId: foundUser.id, update: { balance: Number(newBalance) } }) });
       const data = await res.json();
       if (data.success) {
-        toast.success('Saldo $TGM actualizado', { id: tid });
+        toast.success('Saldo $CUP actualizado', { id: tid });
         setFoundUser((prev) => ({ ...prev, balance: Number(newBalance) }));
       } else throw new Error();
     } catch {
@@ -395,7 +422,7 @@ export default function AdminDashboard({ onExitAdmin }) {
       const res = await fetch('/api', { method: 'POST', headers: apiHeaders, body: JSON.stringify({ action: 'admin-update-user', targetId: foundUser.id, update: { deposit_balance: Number(newDepositBalance) } }) });
       const data = await res.json();
       if (data.success) {
-        toast.success('Bóveda de Créditos actualizada', { id: tid });
+        toast.success('Bóveda de Campañas actualizada', { id: tid });
         setFoundUser((prev) => ({ ...prev, deposit_balance: Number(newDepositBalance) }));
       } else throw new Error();
     } catch {
@@ -405,7 +432,11 @@ export default function AdminDashboard({ onExitAdmin }) {
 
   const handleSendSorteo = async () => {
     if (!foundUser) return;
-    if (!sorteoAmount || Number(sorteoAmount) <= 0) return toast.error('Ingresa una cantidad válida de $TGM.');
+    if (!sorteoAmount || Number(sorteoAmount) <= 0) return toast.error('Ingresa una cantidad válida en $CUP.');
+
+    const rate = Number(cupRateInput || 300);
+    const amountCup = Number(sorteoAmount);
+    const amountUsdt = rate > 0 ? amountCup / rate : amountCup / 1000;
 
     const tid = toast.loading('Acreditando premio y guardando en el historial...');
     try {
@@ -415,15 +446,15 @@ export default function AdminDashboard({ onExitAdmin }) {
         body: JSON.stringify({
           action: 'admin-send-sorteo',
           targetId: foundUser.id,
-          amount: Number(sorteoAmount)
+          amount: amountUsdt,
+          amount_cup: amountCup
         })
       });
       const data = await res.json();
       if (data.success) {
         toast.success('¡Premio enviado exitosamente!', { id: tid });
-        const addedUsdt = Number(sorteoAmount) / 1000;
-        setFoundUser((prev) => ({ ...prev, balance: Number(prev.balance) + addedUsdt }));
-        setNewBalance((prev) => Number(prev) + addedUsdt);
+        setFoundUser((prev) => ({ ...prev, balance: Number(prev.balance) + amountUsdt }));
+        setNewBalance((prev) => Number(prev) + amountUsdt);
         setSorteoAmount('');
       } else {
         throw new Error(data.error);
@@ -615,15 +646,15 @@ export default function AdminDashboard({ onExitAdmin }) {
 
   return (
     <div className="fade-in" style={ui.wrapper}>
-      <Toaster containerStyle={{ zIndex: 9999999 }} toastOptions={{ style: { background: '#141D26', color: '#F3F4F6', border: goldBorder } }} />
+      <Toaster containerStyle={{ zIndex: 9999999 }} toastOptions={{ style: { background: '#0D1520', color: '#F1F5F9', border: kubaBorder } }} />
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
         <div style={{ width: onExitAdmin ? '74px' : '0px' }} />
-        <h2 style={{ color: '#F3F4F6', fontWeight: '800', textAlign: 'center', margin: 0, textTransform: 'uppercase', letterSpacing: '1px', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-          {Icons.shield} Comando Central
+        <h2 style={{ color: '#F1F5F9', fontWeight: '800', textAlign: 'center', margin: 0, textTransform: 'uppercase', letterSpacing: '1px', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          {Icons.shield} KubaHub Admin
         </h2>
         {typeof onExitAdmin === 'function' ? (
-          <button type="button" onClick={onExitAdmin} style={{ ...ui.btnDark, width: 'auto', padding: '7px 10px', fontSize: '10px', color: '#E2C290' }}>
+          <button type="button" onClick={onExitAdmin} style={{ ...ui.btnDark, width: 'auto', padding: '7px 10px', fontSize: '10px', color: '#38BDF8' }}>
             App
           </button>
         ) : (
@@ -633,20 +664,20 @@ export default function AdminDashboard({ onExitAdmin }) {
 
       <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
         <div style={{ ...ui.card, flex: 1, textAlign: 'center', marginBottom: 0, padding: '14px 10px' }}>
-          <div style={{ fontSize: '22px', fontWeight: '900', color: '#E2C290' }}>{stats.users}</div>
+          <div style={{ fontSize: '22px', fontWeight: '900', color: '#38BDF8' }}>{stats.users}</div>
           <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: '800', marginTop: '3px' }}>JUGADORES</div>
         </div>
         <div style={{ ...ui.card, flex: 1, textAlign: 'center', marginBottom: 0, padding: '14px 10px' }}>
-          <div style={{ fontSize: '22px', fontWeight: '900', color: '#F3F4F6' }}>{stats.tasks}</div>
+          <div style={{ fontSize: '22px', fontWeight: '900', color: '#F1F5F9' }}>{stats.tasks}</div>
           <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: '800', marginTop: '3px' }}>MISIONES</div>
         </div>
       </div>
 
-      {/* PANEL DE RETIROS PENDIENTES (CON COMPROBANTE CUP) */}
+      {/* PANEL DE RETIROS PENDIENTES */}
       <div style={ui.card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F3F4F6' }}>Extracciones en Cola</h3>
-          <button type="button" onClick={loadPendingWithdrawals} style={{ background: '#0E151C', border: goldBorder, borderRadius: '9px', padding: '6px', cursor: 'pointer', display: 'inline-flex' }}>
+          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F1F5F9' }}>Extracciones en Cola</h3>
+          <button type="button" onClick={loadPendingWithdrawals} style={{ background: '#090F17', border: kubaBorder, borderRadius: '9px', padding: '6px', cursor: 'pointer', display: 'inline-flex' }}>
             {Icons.refresh}
           </button>
         </div>
@@ -671,27 +702,27 @@ export default function AdminDashboard({ onExitAdmin }) {
               return (
                 <div key={w.id} style={ui.subBox}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '12px', color: '#F3F4F6', fontWeight: '800' }}>
-                      ID: {w.user_id} · <span style={{ color: '#E2C290' }}>{isCup ? 'CUP' : (w.method || 'TON').toUpperCase()}</span>
+                    <span style={{ fontSize: '12px', color: '#F1F5F9', fontWeight: '800' }}>
+                      ID: {w.user_id} · <span style={{ color: '#38BDF8' }}>{isCup ? 'CUP' : (w.method || 'TON').toUpperCase()}</span>
                     </span>
-                    <span style={{ fontSize: '13px', color: '#E2C290', fontWeight: '900' }}>
-                      {isCup && w.net_cup != null ? `${Number(w.net_cup).toFixed(2)} CUP` : `${w.amount} USDT`}
+                    <span style={{ fontSize: '13px', color: '#38BDF8', fontWeight: '900' }}>
+                      {isCup && w.net_cup != null ? `${Number(w.net_cup).toFixed(2)} $CUP` : `${w.amount} USDT`}
                     </span>
                   </div>
                   <div style={{ fontSize: '11px', color: '#94A3B8', marginBottom: '10px', wordBreak: 'break-all' }}>
-                    Destino: <strong style={{ color: '#F3F4F6' }}>{w.wallet_address}</strong>
+                    Destino: <strong style={{ color: '#F1F5F9' }}>{w.wallet_address}</strong>
                   </div>
 
                   {isApprovingThis && isCup ? (
-                    <div style={{ background: '#141D26', border: goldBorder, borderRadius: '12px', padding: '10px', marginBottom: '10px' }}>
-                      <div style={{ fontSize: '11px', fontWeight: '800', color: '#E2C290', marginBottom: '8px' }}>
+                    <div style={{ background: '#0D1520', border: kubaBorder, borderRadius: '12px', padding: '10px', marginBottom: '10px' }}>
+                      <div style={{ fontSize: '11px', fontWeight: '800', color: '#38BDF8', marginBottom: '8px' }}>
                         CAPTURA SMS PAGOS MÓVIL
                       </div>
                       {cupProof.preview && (
                         <img
                           src={cupProof.preview}
                           alt="Comprobante"
-                          style={{ width: '100%', maxHeight: '160px', objectFit: 'contain', borderRadius: '8px', marginBottom: '8px', border: goldBorder }}
+                          style={{ width: '100%', maxHeight: '160px', objectFit: 'contain', borderRadius: '8px', marginBottom: '8px', border: kubaBorder }}
                         />
                       )}
                       <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
@@ -725,27 +756,27 @@ export default function AdminDashboard({ onExitAdmin }) {
 
       {/* CONFIGURACIÓN DE SISTEMA */}
       <div style={ui.card}>
-        <h3 style={{ margin: '0 0 14px 0', fontSize: '15px', fontWeight: '800', color: '#F3F4F6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <h3 style={{ margin: '0 0 14px 0', fontSize: '15px', fontWeight: '800', color: '#F1F5F9', display: 'flex', alignItems: 'center', gap: '6px' }}>
           {Icons.wallet} Configuración del Sistema
         </h3>
 
         <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
           <div style={{ flex: 1 }}>
-            <span style={ui.label}>MÍNIMO DE RETIRO ($TGM)</span>
+            <span style={ui.label}>MÍNIMO DE RETIRO ($CUP)</span>
             <input
               type="number"
               placeholder="Ej: 500"
               style={{ ...ui.input, textAlign: 'center', marginBottom: 0 }}
-              value={minWithdrawalTGM}
-              onChange={(e) => setMinWithdrawalTGM(e.target.value)}
+              value={minWithdrawalCupInput}
+              onChange={(e) => setMinWithdrawalCupInput(e.target.value)}
             />
           </div>
           <div style={{ flex: 1 }}>
-            <span style={ui.label}>TASA CUP (1 USD = CUP)</span>
+            <span style={ui.label}>TASA $CUP (1 USD = $CUP)</span>
             <input
               type="number"
-              placeholder="1000"
-              style={{ ...ui.input, textAlign: 'center', marginBottom: 0, color: '#E2C290' }}
+              placeholder="300"
+              style={{ ...ui.input, textAlign: 'center', marginBottom: 0, color: '#38BDF8' }}
               value={cupRateInput}
               onChange={(e) => setCupRateInput(e.target.value)}
             />
@@ -763,12 +794,12 @@ export default function AdminDashboard({ onExitAdmin }) {
             />
           </div>
           <div style={{ flex: 1 }}>
-            <span style={ui.label}>BONO ÚNICO ($TGM)</span>
+            <span style={ui.label}>BONO ÚNICO ($CUP)</span>
             <input
               type="number"
               style={{ ...ui.input, textAlign: 'center', marginBottom: 0 }}
-              value={refBonusTGM}
-              onChange={(e) => setRefBonusTGM(e.target.value)}
+              value={refBonusCup}
+              onChange={(e) => setRefBonusCup(e.target.value)}
             />
           </div>
         </div>
@@ -830,10 +861,10 @@ export default function AdminDashboard({ onExitAdmin }) {
       {/* GESTIÓN DE TORNEOS */}
       <div style={ui.card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F3F4F6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F1F5F9', display: 'flex', alignItems: 'center', gap: '6px' }}>
             {Icons.trophy} Control de Temporadas
           </h3>
-          <button type="button" onClick={loadActiveEvent} style={{ background: '#0E151C', border: goldBorder, borderRadius: '9px', padding: '6px', cursor: 'pointer', display: 'inline-flex' }}>
+          <button type="button" onClick={loadActiveEvent} style={{ background: '#090F17', border: kubaBorder, borderRadius: '9px', padding: '6px', cursor: 'pointer', display: 'inline-flex' }}>
             {Icons.refresh}
           </button>
         </div>
@@ -843,17 +874,17 @@ export default function AdminDashboard({ onExitAdmin }) {
         ) : activeEvent ? (
           <div style={ui.subBox}>
             <div style={{ textAlign: 'center', marginBottom: '12px' }}>
-              <div style={{ color: '#E2C290', fontSize: '10px', fontWeight: '800', letterSpacing: '0.8px' }}>TEMPORADA EN CURSO</div>
-              <div style={{ fontSize: '18px', fontWeight: '900', color: '#F3F4F6', marginTop: '4px' }}>{activeEvent.title}</div>
+              <div style={{ color: '#38BDF8', fontSize: '10px', fontWeight: '800', letterSpacing: '0.8px' }}>TEMPORADA EN CURSO</div>
+              <div style={{ fontSize: '18px', fontWeight: '900', color: '#F1F5F9', marginTop: '4px' }}>{activeEvent.title}</div>
               <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
-                Modo: <strong style={{ color: '#F3F4F6' }}>{activeEvent.event_type === 'referral' ? 'Reclutar Aliados' : 'Cazar Misiones'}</strong>
+                Modo: <strong style={{ color: '#F1F5F9' }}>{activeEvent.event_type === 'referral' ? 'Reclutar Aliados' : 'Cazar Misiones'}</strong>
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-around', marginBottom: '14px', background: '#141D26', padding: '10px', borderRadius: '12px', border: goldBorder }}>
-              <div style={{ textAlign: 'center' }}><div>🥇</div><div style={{ fontSize: '11px', fontWeight: '800', color: '#E2C290' }}>{activeEvent.prizes?.[0]}</div></div>
-              <div style={{ textAlign: 'center' }}><div>🥈</div><div style={{ fontSize: '11px', fontWeight: '800', color: '#F3F4F6' }}>{activeEvent.prizes?.[1]}</div></div>
-              <div style={{ textAlign: 'center' }}><div>🥉</div><div style={{ fontSize: '11px', fontWeight: '800', color: '#D4AF7A' }}>{activeEvent.prizes?.[2]}</div></div>
+            <div style={{ display: 'flex', justifyContent: 'space-around', marginBottom: '14px', background: '#0D1520', padding: '10px', borderRadius: '12px', border: kubaBorder }}>
+              <div style={{ textAlign: 'center' }}><div>🥇</div><div style={{ fontSize: '11px', fontWeight: '800', color: '#38BDF8' }}>{activeEvent.prizes?.[0]}</div></div>
+              <div style={{ textAlign: 'center' }}><div>🥈</div><div style={{ fontSize: '11px', fontWeight: '800', color: '#F1F5F9' }}>{activeEvent.prizes?.[1]}</div></div>
+              <div style={{ textAlign: 'center' }}><div>🥉</div><div style={{ fontSize: '11px', fontWeight: '800', color: '#94A3B8' }}>{activeEvent.prizes?.[2]}</div></div>
             </div>
 
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -901,7 +932,7 @@ export default function AdminDashboard({ onExitAdmin }) {
           </div>
         )}
 
-        <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid rgba(212, 175, 122, 0.2)' }}>
+        <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid rgba(56, 189, 248, 0.18)' }}>
           <div style={{ ...ui.label, marginBottom: '10px' }}>Temporadas Finalizadas</div>
           {loadingPast ? (
             <div style={{ textAlign: 'center', fontSize: '11px', color: '#94A3B8' }}>Cargando historial...</div>
@@ -912,13 +943,13 @@ export default function AdminDashboard({ onExitAdmin }) {
               {pastEvents.map((ev) => (
                 <div key={ev.id} style={ui.subBox}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: '800', color: '#F3F4F6' }}>{ev.title}</span>
+                    <span style={{ fontSize: '12px', fontWeight: '800', color: '#F1F5F9' }}>{ev.title}</span>
                     <span style={{ fontSize: '10px', color: '#94A3B8' }}>{new Date(ev.end_date).toLocaleDateString()}</span>
                   </div>
                   {(ev.winners || []).map((w, i) => (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#94A3B8' }}>
                       <span>@{w.username} (ID: {w.userId})</span>
-                      <strong style={{ color: '#E2C290' }}>{w.score} pts</strong>
+                      <strong style={{ color: '#38BDF8' }}>{w.score} pts</strong>
                     </div>
                   ))}
                 </div>
@@ -930,7 +961,7 @@ export default function AdminDashboard({ onExitAdmin }) {
 
       {/* DESPLIEGUE DE TAREAS MAESTRAS */}
       <div style={ui.card}>
-        <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '800', color: '#F3F4F6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '800', color: '#F1F5F9', display: 'flex', alignItems: 'center', gap: '6px' }}>
           {Icons.rocket} Despliegue de Misiones Maestras
         </h3>
 
@@ -947,7 +978,7 @@ export default function AdminDashboard({ onExitAdmin }) {
         <span style={ui.label}>URL Objetivo</span>
         <input type="text" placeholder="https://..." style={ui.input} value={masterTaskUrl} onChange={(e) => setMasterTaskUrl(e.target.value)} />
 
-        <span style={ui.label}>Recompensa en USDT (1.0 = 1,000 $TGM)</span>
+        <span style={ui.label}>Recompensa en USDT</span>
         <input type="number" step="0.001" style={ui.input} value={masterTaskReward} onChange={(e) => setMasterTaskReward(e.target.value)} />
 
         <button type="button" onClick={handleDeployMasterTask} disabled={isDeployingMaster} style={ui.btn}>
@@ -957,7 +988,7 @@ export default function AdminDashboard({ onExitAdmin }) {
 
       {/* ENVÍO MASIVO */}
       <div style={ui.card}>
-        <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '800', color: '#F3F4F6' }}>Envío Masivo a Jugadores</h3>
+        <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '800', color: '#F1F5F9' }}>Envío Masivo a Jugadores</h3>
         <span style={ui.label}>Mensaje</span>
         <textarea rows={3} style={{ ...ui.input, resize: 'vertical', fontFamily: 'inherit' }} value={bcText} onChange={(e) => setBcText(e.target.value)} />
 
@@ -986,7 +1017,7 @@ export default function AdminDashboard({ onExitAdmin }) {
           </button>
         )}
 
-        {bcProgress && <p style={{ fontSize: '11px', color: '#E2C290', textAlign: 'center', margin: '0 0 8px 0' }}>{bcProgress}</p>}
+        {bcProgress && <p style={{ fontSize: '11px', color: '#38BDF8', textAlign: 'center', margin: '0 0 8px 0' }}>{bcProgress}</p>}
         <button type="button" onClick={handleBroadcast} disabled={bcSending} style={ui.btn}>
           {bcSending ? 'ENVIANDO...' : 'ENVIAR A TODOS'}
         </button>
@@ -994,7 +1025,7 @@ export default function AdminDashboard({ onExitAdmin }) {
 
       {/* BUSCADOR DE USUARIOS Y SORTEOS */}
       <div style={ui.card}>
-        <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '800', color: '#F3F4F6' }}>Control de Jugadores & Sorteos</h3>
+        <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '800', color: '#F1F5F9' }}>Control de Jugadores & Premios</h3>
         <span style={ui.label}>ID de Usuario</span>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
           <input type="number" placeholder="Ej. 8968109534" style={{ ...ui.input, marginBottom: 0, flex: 1 }} value={searchId} onChange={(e) => setSearchId(e.target.value)} />
@@ -1004,25 +1035,25 @@ export default function AdminDashboard({ onExitAdmin }) {
         {foundUser && (
           <div style={ui.subBox}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '13px', fontWeight: '800', color: '#F3F4F6' }}>@{foundUser.username} (ID: {foundUser.id})</span>
-              <span style={{ fontSize: '10px', color: foundUser.is_banned ? '#94A3B8' : '#E2C290', fontWeight: '800' }}>
+              <span style={{ fontSize: '13px', fontWeight: '800', color: '#F1F5F9' }}>@{foundUser.username} (ID: {foundUser.id})</span>
+              <span style={{ fontSize: '10px', color: foundUser.is_banned ? '#F87171' : '#38BDF8', fontWeight: '800' }}>
                 {foundUser.is_banned ? 'EXPULSADO' : 'OPERATIVO'}
               </span>
             </div>
 
-            <span style={ui.label}>Bóveda de Créditos (USDT Interno)</span>
+            <span style={ui.label}>Bóveda de Campañas (USDT Interno)</span>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
               <input type="number" step="0.01" style={{ ...ui.input, marginBottom: 0, flex: 1 }} value={newDepositBalance} onChange={(e) => setNewDepositBalance(e.target.value)} />
               <button type="button" onClick={handleUpdateDepositBalance} style={{ ...ui.btn, width: 'auto', padding: '0 14px' }}>Guardar</button>
             </div>
 
-            <span style={ui.label}>Saco de Ganancias (USDT Interno)</span>
+            <span style={ui.label}>Saldo Retirable (USDT Interno)</span>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
               <input type="number" step="0.001" style={{ ...ui.input, marginBottom: 0, flex: 1 }} value={newBalance} onChange={(e) => setNewBalance(e.target.value)} />
               <button type="button" onClick={handleUpdateBalance} style={{ ...ui.btn, width: 'auto', padding: '0 14px' }}>Guardar</button>
             </div>
 
-            <span style={ui.label}>Enviar Premio de Sorteo ($TGM)</span>
+            <span style={ui.label}>Enviar Premio ($CUP)</span>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
               <input type="number" placeholder="Ej: 500" style={{ ...ui.input, marginBottom: 0, flex: 1 }} value={sorteoAmount} onChange={(e) => setSorteoAmount(e.target.value)} />
               <button type="button" onClick={handleSendSorteo} style={{ ...ui.btn, width: 'auto', padding: '0 14px' }}>Enviar</button>
@@ -1038,8 +1069,8 @@ export default function AdminDashboard({ onExitAdmin }) {
       {/* AUDITORÍA DE CAMPAÑAS */}
       <div style={ui.card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F3F4F6' }}>Auditoría Global de Misiones</h3>
-          <button type="button" onClick={loadAllTasks} style={{ background: '#0E151C', border: goldBorder, borderRadius: '9px', padding: '6px', cursor: 'pointer', display: 'inline-flex' }}>
+          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F1F5F9' }}>Auditoría Global de Misiones</h3>
+          <button type="button" onClick={loadAllTasks} style={{ background: '#090F17', border: kubaBorder, borderRadius: '9px', padding: '6px', cursor: 'pointer', display: 'inline-flex' }}>
             {Icons.refresh}
           </button>
         </div>
@@ -1053,8 +1084,8 @@ export default function AdminDashboard({ onExitAdmin }) {
             {allTasks.map((task) => (
               <div key={task.id} style={ui.subBox}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                  <strong style={{ fontSize: '12px', color: '#F3F4F6' }}>{task.title}</strong>
-                  <span style={{ fontSize: '10px', color: '#E2C290', fontWeight: '800' }}>{String(task.status || '').toUpperCase()}</span>
+                  <strong style={{ fontSize: '12px', color: '#F1F5F9' }}>{task.title}</strong>
+                  <span style={{ fontSize: '10px', color: '#38BDF8', fontWeight: '800' }}>{String(task.status || '').toUpperCase()}</span>
                 </div>
                 <div style={{ fontSize: '11px', color: '#94A3B8', marginBottom: '6px', wordBreak: 'break-all' }}>{task.url}</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px', color: '#94A3B8' }}>
@@ -1062,7 +1093,7 @@ export default function AdminDashboard({ onExitAdmin }) {
                   <span>{task.completions_done}/{task.completions_total}</span>
                 </div>
                 <div style={{ marginTop: '8px', textAlign: 'right' }}>
-                  <button type="button" onClick={() => handleDeleteTask(task.id)} style={{ ...ui.btnDark, width: 'auto', display: 'inline-flex', padding: '6px 10px', fontSize: '11px', color: '#E2C290' }}>
+                  <button type="button" onClick={() => handleDeleteTask(task.id)} style={{ ...ui.btnDark, width: 'auto', display: 'inline-flex', padding: '6px 10px', fontSize: '11px', color: '#38BDF8' }}>
                     {Icons.trash} Eliminar
                   </button>
                 </div>
