@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 
-const goldBorder = '1px solid rgba(212, 175, 122, 0.35)';
-const champagneGrad = 'linear-gradient(135deg, #E2C290 0%, #B88E56 100%)';
-const slateSurface = 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)';
-const DEFAULT_CUP_RATE = 1000; // 1 USD = 1,000 $TGM = 1,000 CUP
+const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
+const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+const hubSurface = 'linear-gradient(145deg, #0D1520 0%, #132030 100%)';
+const DEFAULT_CUP_RATE = 300;
 
 const formatVaultDisplay = (val) => {
   const n = Number(val || 0);
@@ -15,16 +15,18 @@ const formatVaultDisplay = (val) => {
   return Math.floor(n).toLocaleString('en-US');
 };
 
-const formatTgmDisplay = (val) => {
+const formatCupDisplay = (val) => {
   const n = Number(val || 0);
-  if (!Number.isFinite(n)) return '0';
-  return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (!Number.isFinite(n)) return '0.00';
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
 const normalizeDigits = (val) => String(val || '').replace(/\D/g, '');
 
+const isValidCubaMobile = (digits) => /^[56]\d{7}$/.test(digits);
+
 const styles = {
-  container: { color: '#F3F4F6', paddingBottom: '24px' },
+  container: { color: '#F1F5F9', paddingBottom: '24px' },
   title: {
     fontSize: '18px',
     fontWeight: '800',
@@ -32,47 +34,48 @@ const styles = {
     letterSpacing: '1px',
     textTransform: 'uppercase',
     margin: '6px 0 18px 0',
-    color: '#F3F4F6'
+    color: '#F1F5F9'
   },
   dualCard: {
     flex: 1,
     minWidth: 0,
-    background: slateSurface,
-    border: goldBorder,
+    background: hubSurface,
+    border: kubaBorder,
     borderRadius: '18px',
     padding: '16px 12px',
     textAlign: 'center',
-    boxShadow: '0 8px 24px rgba(11, 17, 23, 0.45), inset 0 1px 0 rgba(226, 194, 144, 0.14)'
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)'
   },
   card: {
-    background: slateSurface,
-    border: goldBorder,
+    background: hubSurface,
+    border: kubaBorder,
     borderRadius: '18px',
     padding: '18px',
     marginBottom: '14px',
-    boxShadow: '0 8px 24px rgba(11, 17, 23, 0.45), inset 0 1px 0 rgba(226, 194, 144, 0.14)'
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)'
   },
-  champagneBtn: {
+  kubaBtn: {
     width: '100%',
     padding: '14px 16px',
-    background: champagneGrad,
-    color: '#0E151C',
-    border: '1px solid rgba(226, 194, 144, 0.65)',
+    background: kubaGrad,
+    color: '#070C12',
+    border: '1px solid rgba(56, 189, 248, 0.55)',
     borderRadius: '12px',
     fontWeight: '800',
     fontSize: '13px',
     letterSpacing: '0.5px',
     cursor: 'pointer',
-    textTransform: 'uppercase'
+    textTransform: 'uppercase',
+    boxShadow: '0 6px 18px rgba(2, 132, 199, 0.3)'
   },
   input: {
     width: '100%',
-    background: '#0E151C',
-    border: goldBorder,
+    background: '#090F17',
+    border: kubaBorder,
     borderRadius: '12px',
     padding: '13px 14px',
     fontSize: '14px',
-    color: '#F3F4F6',
+    color: '#F1F5F9',
     outline: 'none',
     boxSizing: 'border-box',
     marginBottom: '14px',
@@ -91,10 +94,10 @@ const styles = {
     display: 'flex',
     gap: '8px',
     marginBottom: '16px',
-    background: '#0E151C',
+    background: '#090F17',
     padding: '5px',
     borderRadius: '14px',
-    border: goldBorder
+    border: kubaBorder
   },
   tabBtn: (active) => ({
     flex: 1,
@@ -102,10 +105,10 @@ const styles = {
     borderRadius: '10px',
     fontWeight: '800',
     fontSize: '12px',
-    border: active ? '1px solid rgba(226, 194, 144, 0.6)' : '1px solid transparent',
+    border: active ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid transparent',
     cursor: 'pointer',
-    background: active ? champagneGrad : 'transparent',
-    color: active ? '#0E151C' : '#94A3B8',
+    background: active ? kubaGrad : 'transparent',
+    color: active ? '#070C12' : '#94A3B8',
     textTransform: 'uppercase',
     letterSpacing: '0.4px'
   }),
@@ -113,9 +116,9 @@ const styles = {
     flex: 1,
     padding: '10px 8px',
     borderRadius: '11px',
-    border: goldBorder,
-    background: active ? champagneGrad : '#0E151C',
-    color: active ? '#0E151C' : '#94A3B8',
+    border: kubaBorder,
+    background: active ? kubaGrad : '#090F17',
+    color: active ? '#070C12' : '#94A3B8',
     fontWeight: '800',
     fontSize: '11px',
     cursor: 'pointer',
@@ -123,17 +126,31 @@ const styles = {
   })
 };
 
-export default function WalletTab({ userData, setUserData, t }) {
+export default function WalletTab({ userData, setUserData, t, appConfig }) {
   const [activeTab, setActiveTab] = useState('withdraw');
   const [withdrawMethod, setWithdrawMethod] = useState('ton'); // 'ton' | 'cup'
   const [cupChannel, setCupChannel] = useState('mitransfer'); // 'mitransfer' | 'card'
   const [withdrawAddress, setWithdrawAddress] = useState(userData?.saved_wallet || '');
   const [cupDestination, setCupDestination] = useState('');
+  const [confirmMobile, setConfirmMobile] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [isWithdrawing, setIsWithdrawing] = useState(false);
 
-  const [minWithdrawalTGM, setMinWithdrawalTGM] = useState(null);
-  const [cupRate, setCupRate] = useState(DEFAULT_CUP_RATE);
+  const panelRate = Number(
+    appConfig?.cup_rate ??
+      userData?.cup_rate ??
+      userData?.cup_price ??
+      DEFAULT_CUP_RATE
+  );
+
+  const panelMinCup = Number(
+    appConfig?.min_withdraw_cup ??
+      userData?.min_withdraw_cup ??
+      500
+  );
+
+  const [minWithdrawalCup, setMinWithdrawalCup] = useState(panelMinCup);
+  const [cupRate, setCupRate] = useState(panelRate);
   const [reqs, setReqs] = useState({ referrals: 0, ads: 0 });
   const [playingAd, setPlayingAd] = useState(false);
 
@@ -158,6 +175,14 @@ export default function WalletTab({ userData, setUserData, t }) {
     });
     return text;
   };
+
+  useEffect(() => {
+    setCupRate(panelRate);
+  }, [panelRate]);
+
+  useEffect(() => {
+    setMinWithdrawalCup(panelMinCup);
+  }, [panelMinCup]);
 
   useEffect(() => {
     try {
@@ -191,8 +216,10 @@ export default function WalletTab({ userData, setUserData, t }) {
         if (isMounted && data.success) {
           setReqs({ referrals: data.referrals ?? 0, ads: data.ads ?? 0 });
           if (data.saved_wallet) setWithdrawAddress(data.saved_wallet);
-          if (data.min_withdrawal != null) {
-            setMinWithdrawalTGM(Math.round(Number(data.min_withdrawal) * 1000));
+          if (data.min_withdraw_cup != null && Number(data.min_withdraw_cup) > 0) {
+            setMinWithdrawalCup(Number(data.min_withdraw_cup));
+          } else if (data.min_withdrawal != null && Number(data.min_withdrawal) > 0) {
+            setMinWithdrawalCup(Number((Number(data.min_withdrawal) * (Number(data.cup_rate) || cupRate)).toFixed(2)));
           }
           if (Number(data.cup_rate) > 0) {
             setCupRate(Number(data.cup_rate));
@@ -206,7 +233,7 @@ export default function WalletTab({ userData, setUserData, t }) {
     return () => {
       isMounted = false;
     };
-  }, [activeTab]);
+  }, [activeTab, cupRate]);
 
   useEffect(() => {
     let isMounted = true;
@@ -226,16 +253,19 @@ export default function WalletTab({ userData, setUserData, t }) {
   }, []);
 
   const balanceUSDT = Number(userData?.balance || 0);
-  const tgmBalance = Number((balanceUSDT * 1000).toFixed(2));
+  const cupBalance =
+    userData?.balance_cup !== undefined
+      ? Number(userData.balance_cup || 0)
+      : Number((balanceUSDT * cupRate).toFixed(2));
 
   const depositBalanceUsdt = Number(userData?.deposit_balance || 0);
-  const creditVault = Math.floor(depositBalanceUsdt * 1000);
+  const creditVaultCup = Number((depositBalanceUsdt * cupRate).toFixed(2));
 
   const numericRecharge = Number(rechargeAmount) || 0;
   const gramRechargePrice = (numericRecharge / liveGramUsd).toFixed(2);
 
-  const numericWithdrawTgm = Number(withdrawAmount) || 0;
-  const grossCup = (numericWithdrawTgm / 1000) * cupRate;
+  const numericWithdrawCup = Number(withdrawAmount) || 0;
+  const grossCup = numericWithdrawCup;
   const cupFee = cupChannel === 'card' ? grossCup * 0.005 : 1;
   const netCup = Math.max(0, grossCup - cupFee);
 
@@ -254,7 +284,7 @@ export default function WalletTab({ userData, setUserData, t }) {
           });
           const data = await res.json();
           if (data.success) {
-            toast.success(tr('bank_msg_mission_ok', 'Misión de red validada (Sin recompensa extra)'));
+            toast.success(tr('bank_msg_mission_ok', 'Misión de red validada'));
             setReqs((prev) => ({
               ...prev,
               ads: typeof data.ads === 'number' ? data.ads : Math.min(prev.ads + 1, 5)
@@ -276,6 +306,7 @@ export default function WalletTab({ userData, setUserData, t }) {
 
   const handleWithdraw = async () => {
     let cleanDestination = '';
+    let cleanMobile = '';
 
     if (withdrawMethod === 'ton') {
       cleanDestination = withdrawAddress.trim();
@@ -284,27 +315,35 @@ export default function WalletTab({ userData, setUserData, t }) {
     } else {
       cleanDestination = normalizeDigits(cupDestination);
       if (cupChannel === 'mitransfer') {
-        if (!/^[56]\d{7}$/.test(cleanDestination)) {
+        if (!isValidCubaMobile(cleanDestination)) {
           return toast.error('El monedero MiTransfer debe tener 8 dígitos y empezar con 5 o 6.');
         }
-      } else if (!/^\d{16}$/.test(cleanDestination)) {
-        return toast.error('La tarjeta debe tener 16 dígitos.');
+      } else {
+        if (!/^\d{16}$/.test(cleanDestination)) {
+          return toast.error('La tarjeta debe tener 16 dígitos.');
+        }
+        cleanMobile = normalizeDigits(confirmMobile);
+        if (cleanMobile && !isValidCubaMobile(cleanMobile)) {
+          return toast.error('El móvil de Cuba debe tener 8 dígitos y empezar con 5 o 6 (sin +53).');
+        }
       }
     }
 
-    const tgmAmount = Number(withdrawAmount);
-    if (minWithdrawalTGM == null) {
+    const amountCup = Number(withdrawAmount);
+    if (!minWithdrawalCup || minWithdrawalCup <= 0) {
       return toast.error(tr('bank_err_loading_min', 'Cargando el mínimo de retiro, inténtalo de nuevo.'));
     }
-    if (!tgmAmount || tgmAmount < minWithdrawalTGM) {
-      return toast.error(tr('bank_err_min_withdraw', 'El retiro mínimo es de {min} $TGM.', { min: minWithdrawalTGM }));
+    if (!amountCup || amountCup < minWithdrawalCup) {
+      return toast.error(
+        tr('bank_err_min_withdraw', 'El retiro mínimo es de {min} $CUP.', { min: minWithdrawalCup })
+      );
     }
-    if (tgmAmount > tgmBalance) {
-      return toast.error(tr('bank_err_insufficient', 'Capital insuficiente.'));
+    if (amountCup > cupBalance) {
+      return toast.error(tr('bank_err_insufficient', 'Saldo insuficiente.'));
     }
 
     if (withdrawMethod === 'cup' && grossCup <= cupFee) {
-      return toast.error('El monto en CUP es menor o igual a la comisión del método.');
+      return toast.error('El monto en $CUP es menor o igual a la comisión del método.');
     }
 
     if (reqs.referrals < 5 && reqs.ads < 5) {
@@ -312,8 +351,8 @@ export default function WalletTab({ userData, setUserData, t }) {
     }
 
     setIsWithdrawing(true);
-    const tid = toast.loading(tr('bank_msg_processing', 'Autorizando transacción...'));
-    const usdtAmount = tgmAmount / 1000;
+    const tid = toast.loading(tr('bank_msg_processing', 'Autorizando retiro en KubaHub...'));
+    const usdtAmount = cupRate > 0 ? amountCup / cupRate : 0;
 
     try {
       const res = await fetch('/api', {
@@ -324,6 +363,8 @@ export default function WalletTab({ userData, setUserData, t }) {
           method: withdrawMethod,
           cupMethod: withdrawMethod === 'cup' ? cupChannel : null,
           address: cleanDestination,
+          confirm_mobile: withdrawMethod === 'cup' && cupChannel === 'card' && cleanMobile ? cleanMobile : null,
+          amount_cup: amountCup,
           amount: usdtAmount
         })
       });
@@ -331,14 +372,16 @@ export default function WalletTab({ userData, setUserData, t }) {
 
       if (data.success) {
         toast.success(data.message || tr('bank_msg_success', 'Retiro en proceso de liquidación.'), { id: tid, duration: 4000 });
-        if (data.balance !== undefined) {
+        if (data.balance !== undefined || data.balance_cup !== undefined) {
           setUserData((prev) => ({
             ...prev,
-            balance: data.balance,
+            balance: data.balance !== undefined ? data.balance : prev.balance,
+            balance_cup: data.balance_cup !== undefined ? data.balance_cup : prev.balance_cup,
             saved_wallet: withdrawMethod === 'ton' ? cleanDestination : prev.saved_wallet
           }));
         }
         setWithdrawAmount('');
+        setConfirmMobile('');
         if (withdrawMethod === 'cup') setCupDestination('');
       } else {
         toast.error(data.error || tr('bank_msg_error', 'Fallo en transacción.'), { id: tid, duration: 4000 });
@@ -382,7 +425,7 @@ export default function WalletTab({ userData, setUserData, t }) {
   };
 
   const copyWallet = (wallet) => {
-    navigator.clipboard.writeText(wallet);
+    navigator.clipboard?.writeText(wallet);
     toast.success(tr('bank_msg_copied', 'Copiado exitosamente.'));
   };
 
@@ -436,25 +479,25 @@ export default function WalletTab({ userData, setUserData, t }) {
         position="top-center"
         toastOptions={{
           style: {
-            background: '#141D26',
-            color: '#F3F4F6',
-            border: goldBorder
+            background: '#0D1520',
+            color: '#F1F5F9',
+            border: kubaBorder
           }
         }}
       />
 
-      <h2 style={styles.title}>{tr('bank_title', 'Tesorería Digital')}</h2>
+      <h2 style={styles.title}>{tr('bank_title', 'Bóveda • KubaHub')}</h2>
 
       <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
         <div style={styles.dualCard}>
           <div style={{ fontSize: '10px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            {tr('bank_gem_sack', 'SALDO GANADO ($TGM)')}
+            {tr('bank_cup_sack', 'SALDO RETIRABLE')}
           </div>
-          <div style={{ fontSize: '20px', fontWeight: '900', color: '#F3F4F6', margin: '6px 0 3px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {formatTgmDisplay(tgmBalance)} $TGM
+          <div style={{ fontSize: '19px', fontWeight: '900', color: '#38BDF8', margin: '6px 0 3px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {formatCupDisplay(cupBalance)} $CUP
           </div>
           <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: '600' }}>
-            {tr('bank_withdrawable', 'Fondo Retirable')}
+            {tr('bank_withdrawable', 'Retiros en Cripto y CUP')}
           </div>
         </div>
 
@@ -462,11 +505,11 @@ export default function WalletTab({ userData, setUserData, t }) {
           <div style={{ fontSize: '10px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
             {tr('bank_vault_usdt', 'FONDOS DE CAMPAÑA')}
           </div>
-          <div style={{ fontSize: '20px', fontWeight: '900', color: '#F3F4F6', margin: '6px 0 3px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {formatVaultDisplay(creditVault)}
+          <div style={{ fontSize: '19px', fontWeight: '900', color: '#F1F5F9', margin: '6px 0 3px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {formatVaultDisplay(creditVaultCup)} $CUP
           </div>
           <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: '600' }}>
-            {tr('bank_only_ads', 'Créditos Publicitarios')}
+            {tr('bank_only_ads', `~${depositBalanceUsdt.toFixed(2)} USD Bóveda`)}
           </div>
         </div>
       </div>
@@ -483,7 +526,7 @@ export default function WalletTab({ userData, setUserData, t }) {
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ color: '#F3F4F6', fontSize: '13px', fontWeight: '700' }}>
+          <div style={{ color: '#F1F5F9', fontSize: '13px', fontWeight: '700' }}>
             {tr('bank_live_title', 'Auditoría Pública')}
           </div>
           <div style={{ color: '#94A3B8', fontSize: '11px', marginTop: '2px' }}>
@@ -494,9 +537,9 @@ export default function WalletTab({ userData, setUserData, t }) {
           type="button"
           onClick={() => WebApp.openTelegramLink('https://t.me/PagosEnCrypto')}
           style={{
-            background: '#0E151C',
-            color: '#F3F4F6',
-            border: goldBorder,
+            background: '#090F17',
+            color: '#38BDF8',
+            border: kubaBorder,
             borderRadius: '10px',
             padding: '8px 12px',
             fontWeight: '700',
@@ -515,7 +558,7 @@ export default function WalletTab({ userData, setUserData, t }) {
           {tr('bank_tab_withdraw', 'SOLICITAR RETIRO')}
         </button>
         <button type="button" onClick={() => setActiveTab('deposit')} style={styles.tabBtn(activeTab === 'deposit')}>
-          {tr('bank_tab_deposit', 'INYECTAR CRÉDITOS')}
+          {tr('bank_tab_deposit', 'DEPOSITAR BÓVEDA')}
         </button>
       </div>
 
@@ -523,18 +566,20 @@ export default function WalletTab({ userData, setUserData, t }) {
       {activeTab === 'withdraw' && (
         <div className="fade-in" style={styles.card}>
           <div style={{ marginBottom: '16px' }}>
-            <h3 style={{ margin: 0, color: '#F3F4F6', fontSize: '15px', fontWeight: '800', letterSpacing: '0.5px' }}>
+            <h3 style={{ margin: 0, color: '#F1F5F9', fontSize: '15px', fontWeight: '800', letterSpacing: '0.5px' }}>
               {tr('bank_wd_title', 'EXTRACCIÓN DE ACTIVOS')}
             </h3>
-            <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
-              {tr('bank_wd_min', 'Umbral operativo: {min} $TGM', { min: minWithdrawalTGM == null ? '…' : minWithdrawalTGM })}
-            </div>
+            {minWithdrawalCup > 0 && (
+              <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
+                {tr('bank_wd_min', 'Mínimo de retiro: {min} $CUP', { min: minWithdrawalCup })}
+              </div>
+            )}
           </div>
 
           <label style={styles.label}>Método de Retiro</label>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
             <button type="button" onClick={() => setWithdrawMethod('ton')} style={styles.choiceBtn(withdrawMethod === 'ton')}>
-              TON
+              CRIPTO (TON)
             </button>
             <button type="button" onClick={() => setWithdrawMethod('cup')} style={styles.choiceBtn(withdrawMethod === 'cup')}>
               CUP
@@ -547,8 +592,8 @@ export default function WalletTab({ userData, setUserData, t }) {
               <input
                 style={{
                   ...styles.input,
-                  background: walletIsLocked ? 'rgba(14, 21, 28, 0.75)' : '#0E151C',
-                  color: walletIsLocked ? '#94A3B8' : '#F3F4F6'
+                  background: walletIsLocked ? '#070C12' : '#090F17',
+                  color: walletIsLocked ? '#94A3B8' : '#F1F5F9'
                 }}
                 placeholder={tr('bank_wd_address_placeholder', 'UQDgJUo4Ycvd9Q...')}
                 value={withdrawAddress}
@@ -556,7 +601,7 @@ export default function WalletTab({ userData, setUserData, t }) {
                 disabled={walletIsLocked}
               />
               {walletIsLocked && (
-                <div style={{ color: '#D4AF7A', fontSize: '11px', fontWeight: '600', marginTop: '-8px', marginBottom: '14px' }}>
+                <div style={{ color: '#38BDF8', fontSize: '11px', fontWeight: '600', marginTop: '-8px', marginBottom: '14px' }}>
                   {tr('bank_wd_locked', 'Dirección bloqueada por seguridad. Contacta a soporte para cambios.')}
                 </div>
               )}
@@ -582,7 +627,9 @@ export default function WalletTab({ userData, setUserData, t }) {
               </div>
 
               <label style={styles.label}>
-                {cupChannel === 'mitransfer' ? 'Número de Monedero (8 dígitos, inicia en 5 o 6)' : 'Número de Tarjeta (16 dígitos)'}
+                {cupChannel === 'mitransfer'
+                  ? 'Número de Monedero (8 dígitos, inicia en 5 o 6)'
+                  : 'Número de Tarjeta (16 dígitos)'}
               </label>
               <input
                 type="text"
@@ -592,26 +639,41 @@ export default function WalletTab({ userData, setUserData, t }) {
                 value={cupDestination}
                 onChange={(e) => setCupDestination(e.target.value)}
               />
+
+              {cupChannel === 'card' && (
+                <>
+                  <label style={styles.label}>Móvil a confirmar (opcional — 8 dígitos, inicia en 5 o 6)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={8}
+                    style={styles.input}
+                    placeholder="Ej: 52345678 (sin +53)"
+                    value={confirmMobile}
+                    onChange={(e) => setConfirmMobile(normalizeDigits(e.target.value))}
+                  />
+                </>
+              )}
             </>
           )}
 
-          <label style={styles.label}>{tr('bank_wd_amount_label', 'Monto a liquidar ($TGM)')}</label>
+          <label style={styles.label}>{tr('bank_wd_amount_label', 'Monto a retirar ($CUP)')}</label>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
             <input
               type="text"
               inputMode="decimal"
               style={{ ...styles.input, marginBottom: 0, flex: 1 }}
-              placeholder={minWithdrawalTGM == null ? '' : String(minWithdrawalTGM)}
+              placeholder={minWithdrawalCup ? String(minWithdrawalCup) : '0'}
               value={withdrawAmount}
               onChange={(e) => setWithdrawAmount(e.target.value.replace(',', '.'))}
             />
             <button
               type="button"
-              onClick={() => setWithdrawAmount(String(tgmBalance))}
+              onClick={() => setWithdrawAmount(String(cupBalance))}
               style={{
-                background: '#0E151C',
-                border: goldBorder,
-                color: '#E2C290',
+                background: '#090F17',
+                border: kubaBorder,
+                color: '#38BDF8',
                 borderRadius: '12px',
                 padding: '0 16px',
                 fontWeight: '800',
@@ -626,8 +688,8 @@ export default function WalletTab({ userData, setUserData, t }) {
           {withdrawMethod === 'cup' && (
             <div
               style={{
-                background: '#0E151C',
-                border: goldBorder,
+                background: '#090F17',
+                border: kubaBorder,
                 borderRadius: '14px',
                 padding: '12px 14px',
                 marginBottom: '16px',
@@ -635,68 +697,70 @@ export default function WalletTab({ userData, setUserData, t }) {
                 color: '#94A3B8'
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                <span>Tasa actual:</span>
-                <strong style={{ color: '#F3F4F6' }}>1 USD = {cupRate.toLocaleString('en-US')} CUP</strong>
-              </div>
+              {cupRate > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
+                  <span>Tasa actual:</span>
+                  <strong style={{ color: '#F1F5F9' }}>1 USD = {cupRate.toLocaleString('en-US')} $CUP</strong>
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
                 <span>Comisión ({cupChannel === 'card' ? '0.5%' : 'Fija 1 CUP'}):</span>
-                <strong style={{ color: '#D4AF7A' }}>{cupFee.toFixed(2)} CUP</strong>
+                <strong style={{ color: '#38BDF8' }}>{cupFee.toFixed(2)} CUP</strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(212, 175, 122, 0.2)', paddingTop: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(56, 189, 248, 0.18)', paddingTop: '6px' }}>
                 <span>A recibir:</span>
-                <strong style={{ color: '#E2C290', fontSize: '13px' }}>{netCup.toFixed(2)} CUP</strong>
+                <strong style={{ color: '#38BDF8', fontSize: '13px' }}>{netCup.toFixed(2)} CUP</strong>
               </div>
             </div>
           )}
 
           <div
             style={{
-              background: '#0E151C',
-              border: goldBorder,
+              background: '#090F17',
+              border: kubaBorder,
               borderRadius: '14px',
               padding: '14px',
               marginBottom: '18px'
             }}
           >
-            <h4 style={{ color: '#F3F4F6', margin: '0 0 12px 0', fontSize: '12px', textTransform: 'uppercase', fontWeight: '800', letterSpacing: '0.5px' }}>
+            <h4 style={{ color: '#F1F5F9', margin: '0 0 12px 0', fontSize: '12px', textTransform: 'uppercase', fontWeight: '800', letterSpacing: '0.5px' }}>
               {tr('bank_req_title', 'Control de Seguridad (Elige uno)')}
             </h4>
 
             <div style={{ marginBottom: '14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#F3F4F6', fontWeight: '600', marginBottom: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#F1F5F9', fontWeight: '600', marginBottom: '6px' }}>
                 <div>
                   <div>{tr('bank_req_opt1', 'Opción 1: Reclutar Referidos')}</div>
                   <div style={{ fontSize: '10px', color: '#94A3B8' }}>{tr('bank_req_opt1_desc', '(Deben ser usuarios activos)')}</div>
                 </div>
-                <span style={{ color: reqs.referrals >= 5 ? '#E2C290' : '#94A3B8', fontWeight: '800' }}>
+                <span style={{ color: reqs.referrals >= 5 ? '#38BDF8' : '#94A3B8', fontWeight: '800' }}>
                   {reqs.referrals} / 5
                 </span>
               </div>
-              <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '999px', overflow: 'hidden' }}>
+              <div style={{ width: '100%', height: '6px', background: 'rgba(56, 189, 248, 0.12)', borderRadius: '999px', overflow: 'hidden' }}>
                 <div
                   style={{
                     width: `${Math.min((reqs.referrals / 5) * 100, 100)}%`,
                     height: '100%',
-                    background: champagneGrad
+                    background: kubaGrad
                   }}
                 />
               </div>
             </div>
 
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#F3F4F6', fontWeight: '600', marginBottom: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#F1F5F9', fontWeight: '600', marginBottom: '6px' }}>
                 <span>{tr('bank_req_opt2', 'Opción 2: Tareas de Red (Diarias)')}</span>
-                <span style={{ color: reqs.ads >= 5 ? '#E2C290' : '#94A3B8', fontWeight: '800' }}>
+                <span style={{ color: reqs.ads >= 5 ? '#38BDF8' : '#94A3B8', fontWeight: '800' }}>
                   {reqs.ads} / 5
                 </span>
               </div>
-              <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '999px', overflow: 'hidden', marginBottom: '12px' }}>
+              <div style={{ width: '100%', height: '6px', background: 'rgba(56, 189, 248, 0.12)', borderRadius: '999px', overflow: 'hidden', marginBottom: '12px' }}>
                 <div
                   style={{
                     width: `${Math.min((reqs.ads / 5) * 100, 100)}%`,
                     height: '100%',
-                    background: champagneGrad
+                    background: kubaGrad
                   }}
                 />
               </div>
@@ -706,9 +770,9 @@ export default function WalletTab({ userData, setUserData, t }) {
                 disabled={playingAd || reqMet}
                 style={{
                   width: '100%',
-                  background: '#141D26',
-                  color: '#F3F4F6',
-                  border: goldBorder,
+                  background: '#0D1520',
+                  color: '#F1F5F9',
+                  border: kubaBorder,
                   borderRadius: '11px',
                   padding: '10px',
                   fontWeight: '700',
@@ -726,26 +790,26 @@ export default function WalletTab({ userData, setUserData, t }) {
             type="button"
             onClick={handleWithdraw}
             disabled={isWithdrawing}
-            style={{ ...styles.champagneBtn, opacity: !reqMet ? 0.5 : 1 }}
+            style={{ ...styles.kubaBtn, opacity: !reqMet ? 0.5 : 1 }}
           >
             {isWithdrawing ? tr('bank_btn_processing', 'PROCESANDO...') : tr('bank_btn_withdraw', 'AUTORIZAR RETIRO')}
           </button>
         </div>
       )}
 
-      {/* 2. VISTA INYECTAR CRÉDITOS */}
+      {/* 2. VISTA DEPOSITAR BÓVEDA */}
       {activeTab === 'deposit' && (
         <div className="fade-in" style={styles.card}>
           {checkoutView ? (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F3F4F6', textTransform: 'uppercase' }}>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F1F5F9', textTransform: 'uppercase' }}>
                   {tr('bank_dp_secure_title', 'Pasarela de Liquidez')}
                 </h3>
                 <button
                   type="button"
                   onClick={cancelCheckout}
-                  style={{ background: '#0E151C', border: goldBorder, borderRadius: '9px', width: '30px', height: '30px', color: '#94A3B8', fontWeight: '800', cursor: 'pointer' }}
+                  style={{ background: '#090F17', border: kubaBorder, borderRadius: '9px', width: '30px', height: '30px', color: '#94A3B8', fontWeight: '800', cursor: 'pointer' }}
                 >
                   ✕
                 </button>
@@ -757,25 +821,25 @@ export default function WalletTab({ userData, setUserData, t }) {
                     <div style={{ fontSize: '11px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase' }}>
                       {tr('bank_dp_send_exact', 'Cotización TON: ${price}', { price: liveGramUsd })}
                     </div>
-                    <div style={{ fontSize: '28px', fontWeight: '900', color: '#E2C290', margin: '6px 0' }}>
+                    <div style={{ fontSize: '28px', fontWeight: '900', color: '#38BDF8', margin: '6px 0' }}>
                       {gramRechargePrice} GRAM
                     </div>
                     <div style={{ fontSize: '12px', color: '#94A3B8' }}>
                       {tr('bank_dp_to_generated', 'Dirección inteligente de contrato:')}
                     </div>
                   </div>
-                  <div style={{ background: '#0E151C', padding: '14px', borderRadius: '12px', border: goldBorder, wordBreak: 'break-all', textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', marginBottom: '16px', color: '#F3F4F6' }}>
+                  <div style={{ background: '#090F17', padding: '14px', borderRadius: '12px', border: kubaBorder, wordBreak: 'break-all', textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', marginBottom: '16px', color: '#F1F5F9' }}>
                     {tempWallet}
                   </div>
                   <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
-                    <button type="button" onClick={() => copyWallet(tempWallet)} style={{ flex: 1, padding: '12px', background: '#0E151C', color: '#F3F4F6', border: goldBorder, borderRadius: '12px', fontWeight: '700', fontSize: '12px', cursor: 'pointer' }}>
+                    <button type="button" onClick={() => copyWallet(tempWallet)} style={{ flex: 1, padding: '12px', background: '#090F17', color: '#F1F5F9', border: kubaBorder, borderRadius: '12px', fontWeight: '700', fontSize: '12px', cursor: 'pointer' }}>
                       {tr('bank_btn_copy', 'COPIAR')}
                     </button>
-                    <button type="button" onClick={openTonkeeper} style={{ ...styles.champagneBtn, flex: 1, padding: '12px' }}>
+                    <button type="button" onClick={openTonkeeper} style={{ ...styles.kubaBtn, flex: 1, padding: '12px' }}>
                       {tr('bank_btn_tonkeeper', 'TONKEEPER')}
                     </button>
                   </div>
-                  <button type="button" onClick={handleVerifyPayment} style={{ width: '100%', padding: '13px', background: '#0E151C', color: '#F3F4F6', border: goldBorder, borderRadius: '12px', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}>
+                  <button type="button" onClick={handleVerifyPayment} style={{ width: '100%', padding: '13px', background: '#090F17', color: '#F1F5F9', border: kubaBorder, borderRadius: '12px', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}>
                     {tr('bank_btn_verify', 'VERIFICAR TRANSACCIÓN')}
                   </button>
                 </>
@@ -785,20 +849,20 @@ export default function WalletTab({ userData, setUserData, t }) {
                     <div style={{ fontSize: '11px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase' }}>
                       {tr('bank_dp_send_bsc', 'Red (BSC / BEP20)')}
                     </div>
-                    <div style={{ fontSize: '28px', fontWeight: '900', color: '#E2C290', margin: '6px 0' }}>
+                    <div style={{ fontSize: '28px', fontWeight: '900', color: '#38BDF8', margin: '6px 0' }}>
                       ${numericRecharge.toFixed(2)} USDT
                     </div>
                     <div style={{ fontSize: '12px', color: '#94A3B8' }}>
                       {tr('bank_dp_to_derived', 'Dirección de Bóveda Asignada:')}
                     </div>
                   </div>
-                  <div style={{ background: '#0E151C', padding: '14px', borderRadius: '12px', border: goldBorder, wordBreak: 'break-all', textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', marginBottom: '14px', color: '#F3F4F6' }}>
+                  <div style={{ background: '#090F17', padding: '14px', borderRadius: '12px', border: kubaBorder, wordBreak: 'break-all', textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', marginBottom: '14px', color: '#F1F5F9' }}>
                     {tempWallet}
                   </div>
-                  <button type="button" onClick={() => copyWallet(tempWallet)} style={{ width: '100%', padding: '12px', background: '#0E151C', color: '#F3F4F6', border: goldBorder, borderRadius: '12px', fontWeight: '700', fontSize: '12px', cursor: 'pointer', marginBottom: '14px' }}>
+                  <button type="button" onClick={() => copyWallet(tempWallet)} style={{ width: '100%', padding: '12px', background: '#090F17', color: '#F1F5F9', border: kubaBorder, borderRadius: '12px', fontWeight: '700', fontSize: '12px', cursor: 'pointer', marginBottom: '14px' }}>
                     {tr('bank_btn_copy', 'COPIAR')}
                   </button>
-                  <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={styles.champagneBtn}>
+                  <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={styles.kubaBtn}>
                     {isGenerating ? tr('bank_btn_verifying', 'VERIFICANDO...') : tr('bank_btn_verify_block', 'CONFIRMAR DEPÓSITO')}
                   </button>
                 </>
@@ -806,17 +870,17 @@ export default function WalletTab({ userData, setUserData, t }) {
             </div>
           ) : (
             <div>
-              <div style={{ background: '#0E151C', border: goldBorder, borderRadius: '14px', padding: '14px', marginBottom: '18px', textAlign: 'center' }}>
-                <h4 style={{ margin: '0 0 6px 0', color: '#E2C290', fontSize: '13px', fontWeight: '800', textTransform: 'uppercase' }}>
+              <div style={{ background: '#090F17', border: kubaBorder, borderRadius: '14px', padding: '14px', marginBottom: '18px', textAlign: 'center' }}>
+                <h4 style={{ margin: '0 0 6px 0', color: '#38BDF8', fontSize: '13px', fontWeight: '800', textTransform: 'uppercase' }}>
                   {tr('bank_promo_title', 'Inyección de Capital')}
                 </h4>
                 <p style={{ color: '#94A3B8', fontSize: '12px', margin: 0, lineHeight: '1.45' }}>
-                  {tr('bank_promo_desc', 'Añade liquidez para fondear tus campañas de tráfico masivo y atraer miles de usuarios.')}{' '}
-                  <strong style={{ color: '#F3F4F6' }}>{tr('bank_promo_highlight', '¡Sin límites de crecimiento!')}</strong>
+                  {tr('bank_promo_desc', 'Añade liquidez a tu bóveda en KubaHub para lanzar campañas y escalar tu alcance.')}{' '}
+                  <strong style={{ color: '#F1F5F9' }}>{tr('bank_promo_highlight', '¡Sin límites de crecimiento!')}</strong>
                 </p>
               </div>
 
-              <h3 style={{ margin: '0 0 12px 0', color: '#F3F4F6', fontSize: '14px', fontWeight: '800' }}>
+              <h3 style={{ margin: '0 0 12px 0', color: '#F1F5F9', fontSize: '14px', fontWeight: '800' }}>
                 {tr('bank_dp_title', 'Monto a Inyectar (USDT)')}
               </h3>
 
@@ -824,7 +888,7 @@ export default function WalletTab({ userData, setUserData, t }) {
                 <button
                   type="button"
                   onClick={() => setRechargeAmount((p) => Math.max(0.5, Number((Number(p) - 1).toFixed(2))))}
-                  style={{ width: '44px', background: '#0E151C', color: '#E2C290', border: goldBorder, borderRadius: '12px', fontWeight: '900', fontSize: '18px', cursor: 'pointer' }}
+                  style={{ width: '44px', background: '#090F17', color: '#38BDF8', border: kubaBorder, borderRadius: '12px', fontWeight: '900', fontSize: '18px', cursor: 'pointer' }}
                 >
                   -
                 </button>
@@ -832,7 +896,7 @@ export default function WalletTab({ userData, setUserData, t }) {
                 <input
                   type="text"
                   inputMode="decimal"
-                  style={{ ...styles.input, marginBottom: 0, textAlign: 'center', fontSize: '18px', fontWeight: '900', color: '#E2C290' }}
+                  style={{ ...styles.input, marginBottom: 0, textAlign: 'center', fontSize: '18px', fontWeight: '900', color: '#38BDF8' }}
                   value={rechargeAmount}
                   onChange={(e) => setRechargeAmount(e.target.value.replace(',', '.'))}
                 />
@@ -840,7 +904,7 @@ export default function WalletTab({ userData, setUserData, t }) {
                 <button
                   type="button"
                   onClick={() => setRechargeAmount((p) => Number((Number(p) + 1).toFixed(2)))}
-                  style={{ width: '44px', background: '#0E151C', color: '#E2C290', border: goldBorder, borderRadius: '12px', fontWeight: '900', fontSize: '18px', cursor: 'pointer' }}
+                  style={{ width: '44px', background: '#090F17', color: '#38BDF8', border: kubaBorder, borderRadius: '12px', fontWeight: '900', fontSize: '18px', cursor: 'pointer' }}
                 >
                   +
                 </button>
@@ -856,9 +920,9 @@ export default function WalletTab({ userData, setUserData, t }) {
                       onClick={() => setRechargeAmount(preset)}
                       style={{
                         padding: '10px 4px',
-                        background: active ? champagneGrad : '#0E151C',
-                        border: goldBorder,
-                        color: active ? '#0E151C' : '#F3F4F6',
+                        background: active ? kubaGrad : '#090F17',
+                        border: kubaBorder,
+                        color: active ? '#070C12' : '#F1F5F9',
                         borderRadius: '10px',
                         fontWeight: '800',
                         cursor: 'pointer',
@@ -879,9 +943,9 @@ export default function WalletTab({ userData, setUserData, t }) {
                   style={{
                     padding: '12px 10px',
                     borderRadius: '12px',
-                    border: goldBorder,
-                    background: rechargeMethod === 'gram' ? champagneGrad : '#0E151C',
-                    color: rechargeMethod === 'gram' ? '#0E151C' : '#94A3B8',
+                    border: kubaBorder,
+                    background: rechargeMethod === 'gram' ? kubaGrad : '#090F17',
+                    color: rechargeMethod === 'gram' ? '#070C12' : '#94A3B8',
                     fontWeight: '800',
                     fontSize: '12px',
                     cursor: 'pointer'
@@ -895,9 +959,9 @@ export default function WalletTab({ userData, setUserData, t }) {
                   style={{
                     padding: '12px 10px',
                     borderRadius: '12px',
-                    border: goldBorder,
-                    background: rechargeMethod === 'usdt' ? champagneGrad : '#0E151C',
-                    color: rechargeMethod === 'usdt' ? '#0E151C' : '#94A3B8',
+                    border: kubaBorder,
+                    background: rechargeMethod === 'usdt' ? kubaGrad : '#090F17',
+                    color: rechargeMethod === 'usdt' ? '#070C12' : '#94A3B8',
                     fontWeight: '800',
                     fontSize: '12px',
                     cursor: 'pointer'
@@ -907,7 +971,7 @@ export default function WalletTab({ userData, setUserData, t }) {
                 </button>
               </div>
 
-              <button type="button" onClick={handleStartRecharge} disabled={isGenerating} style={styles.champagneBtn}>
+              <button type="button" onClick={handleStartRecharge} disabled={isGenerating} style={styles.kubaBtn}>
                 {isGenerating ? tr('bank_btn_connecting', 'INICIALIZANDO CONTRATO...') : tr('bank_btn_proceed', 'GENERAR CONTRATO DE PAGO')}
               </button>
             </div>
