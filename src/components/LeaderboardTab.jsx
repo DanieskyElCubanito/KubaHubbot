@@ -2,12 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 
-const goldBorder = '1px solid rgba(212, 175, 122, 0.35)';
-const champagneGrad = 'linear-gradient(135deg, #E2C290 0%, #B88E56 100%)';
-const slateCard = 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)';
+const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
+const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+const hubCard = 'linear-gradient(145deg, #0D1520 0%, #132030 100%)';
 
 const modernStyles = {
-  container: { color: '#F3F4F6', paddingBottom: '24px' },
+  container: { color: '#F1F5F9', paddingBottom: '24px' },
   headerRow: {
     display: 'flex',
     alignItems: 'center',
@@ -20,56 +20,56 @@ const modernStyles = {
     letterSpacing: '1px',
     textTransform: 'uppercase',
     margin: 0,
-    color: '#F3F4F6'
+    color: '#F1F5F9'
   },
   refreshBtn: {
-    background: '#0E151C',
-    border: goldBorder,
+    background: '#090F17',
+    border: kubaBorder,
     borderRadius: '10px',
-    padding: '7px 10px',
-    color: '#E2C290',
-    fontSize: '11px',
+    padding: '7px 12px',
+    color: '#38BDF8',
+    fontSize: '12px',
     fontWeight: '800',
     cursor: 'pointer'
   },
   eventCard: {
-    background: slateCard,
-    border: goldBorder,
+    background: hubCard,
+    border: kubaBorder,
     borderRadius: '18px',
     padding: '20px',
     marginBottom: '18px',
     textAlign: 'center',
-    boxShadow: '0 8px 24px rgba(11, 17, 23, 0.45), inset 0 1px 0 rgba(226, 194, 144, 0.14)'
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)'
   },
   tabContainer: {
     display: 'flex',
     gap: '6px',
     marginBottom: '18px',
-    background: '#0E151C',
+    background: '#090F17',
     padding: '5px',
     borderRadius: '14px',
-    border: goldBorder,
+    border: kubaBorder,
     overflowX: 'auto'
   },
   tabBtn: (active) => ({
     flexShrink: 0,
     flex: 1,
-    minWidth: '82px',
-    padding: '9px 6px',
+    minWidth: '92px',
+    padding: '9px 8px',
     borderRadius: '10px',
     fontWeight: '800',
     fontSize: '10px',
-    border: active ? '1px solid rgba(226, 194, 144, 0.65)' : '1px solid transparent',
+    border: active ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid transparent',
     cursor: 'pointer',
-    background: active ? champagneGrad : 'transparent',
-    color: active ? '#0E151C' : '#94A3B8',
+    background: active ? kubaGrad : 'transparent',
+    color: active ? '#070C12' : '#94A3B8',
     textTransform: 'uppercase',
     textAlign: 'center',
     letterSpacing: '0.4px'
   }),
   rowCard: (isTop3) => ({
-    background: slateCard,
-    border: isTop3 ? '1px solid rgba(226, 194, 144, 0.6)' : goldBorder,
+    background: hubCard,
+    border: isTop3 ? '1px solid rgba(56, 189, 248, 0.6)' : kubaBorder,
     borderRadius: '16px',
     padding: '14px 16px',
     display: 'flex',
@@ -77,12 +77,12 @@ const modernStyles = {
     justifyContent: 'space-between',
     marginBottom: '10px',
     boxShadow: isTop3
-      ? '0 8px 22px rgba(11, 17, 23, 0.5), inset 0 1px 0 rgba(226, 194, 144, 0.22)'
-      : '0 6px 18px rgba(11, 17, 23, 0.35)'
+      ? '0 8px 22px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(56, 189, 248, 0.22)'
+      : '0 6px 18px rgba(0, 0, 0, 0.4)'
   }),
   prizeBox: {
-    background: '#0E151C',
-    border: goldBorder,
+    background: '#090F17',
+    border: kubaBorder,
     borderRadius: '14px',
     padding: '12px',
     marginTop: '14px',
@@ -93,10 +93,9 @@ const modernStyles = {
 };
 
 export default function LeaderboardTab({ userData, t }) {
-  const [tab, setTab] = useState('event');
+  const [tab, setTab] = useState('referrals');
   const [loading, setLoading] = useState(true);
 
-  const [topTasks, setTopTasks] = useState([]);
   const [topReferrals, setTopReferrals] = useState([]);
   const [pastEvents, setPastEvents] = useState([]);
 
@@ -125,25 +124,72 @@ export default function LeaderboardTab({ userData, t }) {
         })
       ]);
 
-      const [dataEvent, dataGlobal] = await Promise.all([resEvent.json(), resGlobal.json()]);
+      const [dataEvent, dataGlobal] = await Promise.all([
+        resEvent.json().catch(() => ({})),
+        resGlobal.json().catch(() => ({}))
+      ]);
 
-      if (dataEvent?.success && dataEvent.activeEvent) {
+      const hasEvent = Boolean(dataEvent?.success && dataEvent?.activeEvent);
+      if (hasEvent) {
         setActiveEvent(dataEvent.activeEvent);
-        setEventLeaderboard(dataEvent.leaderboard || []);
-        setTab((prev) => (prev === 'past' ? 'event' : prev));
+        setEventLeaderboard(Array.isArray(dataEvent.leaderboard) ? dataEvent.leaderboard : []);
+        setTab((prev) => (prev === 'past' || prev === 'referrals' ? 'event' : prev));
       } else {
         setActiveEvent(null);
         setEventLeaderboard([]);
-        setTab('past');
+        setTab((prev) => (prev === 'event' ? 'referrals' : prev));
       }
 
       if (dataGlobal?.success) {
-        setTopTasks(dataGlobal.topTasks || []);
-        setTopReferrals(dataGlobal.topReferrals || []);
-        setPastEvents(dataGlobal.pastEvents || []);
+        const rawRefs =
+          dataGlobal.topReferrals ||
+          dataGlobal.top_referrals ||
+          dataGlobal.referrals ||
+          [];
+
+        const normalizedRefs = Array.isArray(rawRefs)
+          ? rawRefs
+              .map((item, idx) => ({
+                id: item.id ?? item.userId ?? item.user_id ?? idx,
+                username: item.username || 'Usuario',
+                score: Number(
+                  item.score ??
+                    item.referrals_count ??
+                    item.referrals ??
+                    item.count ??
+                    0
+                )
+              }))
+              .sort((a, b) => b.score - a.score)
+          : [];
+
+        const rawPast =
+          dataGlobal.pastEvents ||
+          dataGlobal.past_events ||
+          dataGlobal.history ||
+          dataGlobal.hallOfFame ||
+          [];
+
+        const normalizedPast = Array.isArray(rawPast)
+          ? rawPast.map((ev, idx) => ({
+              id: ev.id ?? idx,
+              title: ev.title || `Temporada #${idx + 1}`,
+              end_date: ev.end_date || ev.ended_at || ev.created_at || null,
+              winners: Array.isArray(ev.winners)
+                ? ev.winners.map((w, wIdx) => ({
+                    id: w.id ?? w.userId ?? w.user_id ?? wIdx,
+                    username: w.username || 'Usuario',
+                    score: Number(w.score ?? w.points ?? w.referrals ?? 0)
+                  }))
+                : []
+            }))
+          : [];
+
+        setTopReferrals(normalizedRefs);
+        setPastEvents(normalizedPast);
       }
     } catch (e) {
-      console.error('Error al cargar ranking', e);
+      console.error('Error al cargar ranking en KubaHub:', e);
     } finally {
       setLoading(false);
     }
@@ -185,9 +231,12 @@ export default function LeaderboardTab({ userData, t }) {
   }, [activeEvent]);
 
   const handleCopyRefLink = () => {
-    const refLink = `https://t.me/TeleGemAds_bot/app?startapp=${userData?.id}`;
-    navigator.clipboard.writeText(refLink);
-    toast.success(t('ref_toast_copy_ok') || '¡Enlace copiado! Empieza a sumar puntos.');
+    const botHandle = WebApp.initDataUnsafe?.bot?.username || 'KubaHubBot';
+    const refLink = `https://t.me/${botHandle}/app?startapp=${userData?.id || ''}`;
+    try {
+      navigator.clipboard?.writeText(refLink);
+    } catch {}
+    toast.success(t?.('ref_toast_copy_ok') || '¡Enlace copiado! Empieza a sumar referidos.');
   };
 
   const getMedal = (index) => {
@@ -197,8 +246,10 @@ export default function LeaderboardTab({ userData, t }) {
     return <span style={{ fontSize: '13px', color: '#94A3B8', fontWeight: '700' }}>#{index + 1}</span>;
   };
 
-  const defaultPrizes = ['15 TON', '10 TON', '5 TON'];
-  const prizeList = activeEvent?.prizes?.length > 0 ? activeEvent.prizes : defaultPrizes;
+  const defaultPrizes = ['1er Lugar', '2do Lugar', '3er Lugar'];
+  const prizeList = Array.isArray(activeEvent?.prizes) && activeEvent.prizes.length > 0
+    ? activeEvent.prizes
+    : defaultPrizes;
 
   return (
     <div style={modernStyles.container} className="fade-in">
@@ -206,16 +257,16 @@ export default function LeaderboardTab({ userData, t }) {
         position="top-center"
         toastOptions={{
           style: {
-            background: '#141D26',
-            color: '#F3F4F6',
-            border: goldBorder
+            background: '#0D1520',
+            color: '#F1F5F9',
+            border: kubaBorder
           }
         }}
       />
 
       <div style={modernStyles.headerRow}>
-        <div style={{ width: '64px' }} />
-        <h2 style={modernStyles.title}>{t('lb_title') || 'Clasificación'}</h2>
+        <div style={{ width: '48px' }} />
+        <h2 style={modernStyles.title}>{t?.('lb_title') || 'Ranking • KubaHub'}</h2>
         <button type="button" onClick={() => fetchAllData(true)} style={modernStyles.refreshBtn}>
           ↻
         </button>
@@ -225,8 +276,8 @@ export default function LeaderboardTab({ userData, t }) {
         <div style={modernStyles.eventCard} className="fade-in">
           <div
             style={{
-              background: '#0E151C',
-              color: '#E2C290',
+              background: '#090F17',
+              color: '#38BDF8',
               padding: '5px 12px',
               borderRadius: '10px',
               fontSize: '11px',
@@ -234,34 +285,34 @@ export default function LeaderboardTab({ userData, t }) {
               display: 'inline-block',
               marginBottom: '12px',
               textTransform: 'uppercase',
-              border: goldBorder
+              border: kubaBorder
             }}
           >
-            {t('lb_tourney_ends') || 'Finaliza en:'} {timeLeft}
+            {(t?.('lb_tourney_ends') || 'Finaliza en:')} {timeLeft}
           </div>
 
-          <div style={{ fontSize: '20px', fontWeight: '900', color: '#F3F4F6', marginBottom: '8px', lineHeight: '1.2' }}>
-            {activeEvent.title || t('lb_tourney_default_title')}
+          <div style={{ fontSize: '20px', fontWeight: '900', color: '#F1F5F9', marginBottom: '8px', lineHeight: '1.2' }}>
+            {activeEvent.title || t?.('lb_tourney_default_title') || 'Torneo KubaHub'}
           </div>
 
           <div style={{ fontSize: '12px', color: '#94A3B8', marginBottom: '14px', lineHeight: '1.5', fontWeight: '500' }}>
             {activeEvent.event_type === 'referral'
-              ? t('lb_tourney_desc_ref') || '¡Invita amigos y sube en el ranking para ganar premios!'
-              : t('lb_tourney_desc_task') || '¡Completa misiones y domina la tabla para asegurar tu premio!'}
+              ? t?.('lb_tourney_desc_ref') || '¡Invita amigos y sube en el top de referidos para ganar premios!'
+              : t?.('lb_tourney_desc_task') || '¡Participa activamente y domina la tabla para asegurar tu premio!'}
           </div>
 
           <div style={modernStyles.prizeBox}>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '22px' }}>🥇</div>
-              <div style={{ fontSize: '12px', color: '#E2C290', fontWeight: '800', marginTop: '4px' }}>{prizeList[0]}</div>
+              <div style={{ fontSize: '12px', color: '#38BDF8', fontWeight: '800', marginTop: '4px' }}>{prizeList[0]}</div>
             </div>
-            <div style={{ textAlign: 'center', borderLeft: goldBorder, borderRight: goldBorder, padding: '0 18px' }}>
+            <div style={{ textAlign: 'center', borderLeft: kubaBorder, borderRight: kubaBorder, padding: '0 18px' }}>
               <div style={{ fontSize: '22px' }}>🥈</div>
-              <div style={{ fontSize: '12px', color: '#F3F4F6', fontWeight: '800', marginTop: '4px' }}>{prizeList[1] || 'Sorpresa'}</div>
+              <div style={{ fontSize: '12px', color: '#F1F5F9', fontWeight: '800', marginTop: '4px' }}>{prizeList[1] || '2do Premio'}</div>
             </div>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '22px' }}>🥉</div>
-              <div style={{ fontSize: '12px', color: '#D4AF7A', fontWeight: '800', marginTop: '4px' }}>{prizeList[2] || 'Sorpresa'}</div>
+              <div style={{ fontSize: '12px', color: '#94A3B8', fontWeight: '800', marginTop: '4px' }}>{prizeList[2] || '3er Premio'}</div>
             </div>
           </div>
 
@@ -272,19 +323,20 @@ export default function LeaderboardTab({ userData, t }) {
               style={{
                 width: '100%',
                 marginTop: '16px',
-                background: champagneGrad,
-                color: '#0E151C',
-                border: '1px solid rgba(226, 194, 144, 0.65)',
+                background: kubaGrad,
+                color: '#070C12',
+                border: '1px solid rgba(56, 189, 248, 0.55)',
                 borderRadius: '12px',
                 padding: '13px',
                 fontWeight: '800',
                 fontSize: '12px',
                 cursor: 'pointer',
                 textTransform: 'uppercase',
-                letterSpacing: '0.4px'
+                letterSpacing: '0.4px',
+                boxShadow: '0 6px 18px rgba(2, 132, 199, 0.3)'
               }}
             >
-              {t('lb_btn_copy') || 'Copiar Enlace de Invitación'}
+              {t?.('lb_btn_copy') || 'Copiar Enlace de Invitación'}
             </button>
           )}
         </div>
@@ -293,58 +345,95 @@ export default function LeaderboardTab({ userData, t }) {
       <div style={modernStyles.tabContainer}>
         {activeEvent && (
           <button type="button" onClick={() => setTab('event')} style={modernStyles.tabBtn(tab === 'event')}>
-            {t('lb_tab_tourney') || 'TORNEO'}
+            {t?.('lb_tab_tourney') || 'TORNEO'}
           </button>
         )}
-        <button type="button" onClick={() => setTab('past')} style={modernStyles.tabBtn(tab === 'past')}>
-          {t('lb_tab_hall_of_fame') || 'SALÓN FAMA'}
-        </button>
         <button type="button" onClick={() => setTab('referrals')} style={modernStyles.tabBtn(tab === 'referrals')}>
-          {t('lb_tab_ref') || 'GLOBAL RED'}
+          {t?.('lb_tab_ref') || 'TOP REFERIDOS'}
         </button>
-        <button type="button" onClick={() => setTab('tasks')} style={modernStyles.tabBtn(tab === 'tasks')}>
-          {t('lb_tab_hunters') || 'CAZADORES'}
+        <button type="button" onClick={() => setTab('past')} style={modernStyles.tabBtn(tab === 'past')}>
+          {t?.('lb_tab_hall_of_fame') || 'TOP HISTÓRICO'}
         </button>
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '36px', color: '#D4AF7A', fontWeight: '800', fontSize: '12px', letterSpacing: '0.8px' }}>
+        <div style={{ textAlign: 'center', padding: '36px', color: '#38BDF8', fontWeight: '800', fontSize: '12px', letterSpacing: '0.8px' }}>
           <style>{`@keyframes pulseRank { 0% { opacity: 0.35; } 50% { opacity: 1; } 100% { opacity: 0.35; } }`}</style>
-          <div style={{ animation: 'pulseRank 1.5s infinite' }}>{t('lb_loading') || 'Cargando Rankings...'}</div>
+          <div style={{ animation: 'pulseRank 1.5s infinite' }}>{t?.('lb_loading') || 'Cargando Rankings...'}</div>
         </div>
       ) : (
         <div>
           {tab === 'event' && activeEvent && (
             <div className="fade-in">
               {eventLeaderboard.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#94A3B8', padding: '24px', background: '#0E151C', borderRadius: '16px', border: goldBorder }}>
-                  {t('lb_empty_tourney') || 'No hay participantes aún.'}
+                <div style={{ textAlign: 'center', color: '#94A3B8', padding: '24px', background: '#090F17', borderRadius: '16px', border: kubaBorder }}>
+                  {t?.('lb_empty_tourney') || 'No hay participantes aún.'}
                 </div>
               ) : (
                 eventLeaderboard.map((item, index) => {
                   const isTop3 = index < 3;
+                  const itemId = item.userId ?? item.user_id ?? item.id;
                   return (
-                    <div key={item.userId} style={modernStyles.rowCard(isTop3)}>
+                    <div key={itemId ?? index} style={modernStyles.rowCard(isTop3)}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <div style={{ fontSize: '20px', width: '28px', textAlign: 'center' }}>{getMedal(index)}</div>
                         <div>
-                          <div style={{ fontWeight: '800', color: '#F3F4F6', fontSize: '13px' }}>
-                            {item.username !== 'Usuario' ? `@${item.username}` : `ID: ${item.userId}`}
-                            {userData?.id === item.userId && (
-                              <span style={{ color: '#E2C290', fontSize: '10px', marginLeft: '6px' }}>
-                                {t('lb_you') || '(TÚ)'}
+                          <div style={{ fontWeight: '800', color: '#F1F5F9', fontSize: '13px' }}>
+                            {item.username && item.username !== 'Usuario' ? `@${item.username}` : `ID: ${itemId}`}
+                            {String(userData?.id) === String(itemId) && (
+                              <span style={{ color: '#38BDF8', fontSize: '10px', marginLeft: '6px' }}>
+                                {t?.('lb_you') || '(TÚ)'}
                               </span>
                             )}
                           </div>
                           {isTop3 && (
-                            <div style={{ color: '#D4AF7A', fontSize: '10px', fontWeight: '700', marginTop: '3px', textTransform: 'uppercase' }}>
-                              {t('lb_securing') || 'Asegurando'} {prizeList[index]}
+                            <div style={{ color: '#38BDF8', fontSize: '10px', fontWeight: '700', marginTop: '3px', textTransform: 'uppercase' }}>
+                              {(t?.('lb_securing') || 'Asegurando')} {prizeList[index]}
                             </div>
                           )}
                         </div>
                       </div>
-                      <div style={{ color: isTop3 ? '#E2C290' : '#F3F4F6', fontWeight: '900', fontSize: '15px' }}>
-                        {item.score} <span style={{ fontSize: '10px', color: '#94A3B8' }}>{t('lb_pts') || 'pts'}</span>
+                      <div style={{ color: isTop3 ? '#38BDF8' : '#F1F5F9', fontWeight: '900', fontSize: '15px' }}>
+                        {item.score ?? 0} <span style={{ fontSize: '10px', color: '#94A3B8' }}>{t?.('lb_pts') || 'pts'}</span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {tab === 'referrals' && (
+            <div className="fade-in">
+              <div style={{ textAlign: 'center', marginBottom: '14px', fontSize: '11px', color: '#38BDF8', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                {t?.('lb_lifetime_ref') || 'Top Referidos • KubaHub'}
+              </div>
+              {topReferrals.length === 0 ? (
+                <div style={{ textAlign: 'center', color: '#94A3B8', padding: '24px', background: '#090F17', borderRadius: '16px', border: kubaBorder }}>
+                  {t?.('lb_empty_history') || 'Aún no hay referidos registrados en el ranking.'}
+                </div>
+              ) : (
+                topReferrals.map((item, index) => {
+                  const isTop3 = index < 3;
+                  return (
+                    <div key={item.id ?? index} style={modernStyles.rowCard(isTop3)}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div style={{ fontSize: '18px', width: '28px', textAlign: 'center' }}>{getMedal(index)}</div>
+                        <div style={{ fontWeight: '800', color: '#F1F5F9', fontSize: '13px' }}>
+                          {item.username && item.username !== 'Usuario' ? `@${item.username}` : `ID: ${item.id}`}
+                          {String(userData?.id) === String(item.id) && (
+                            <span style={{ color: '#38BDF8', fontSize: '10px', marginLeft: '6px' }}>
+                              {t?.('lb_you') || '(TÚ)'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div style={{ color: isTop3 ? '#38BDF8' : '#F1F5F9', fontWeight: '900', fontSize: '14px', textAlign: 'right' }}>
+                        {item.score}
+                        <span style={{ display: 'block', fontSize: '10px', color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase' }}>
+                          Referidos
+                        </span>
                       </div>
                     </div>
                   );
@@ -355,13 +444,13 @@ export default function LeaderboardTab({ userData, t }) {
 
           {tab === 'past' && (
             <div className="fade-in">
-              <div style={{ textAlign: 'center', marginBottom: '14px', fontSize: '11px', color: '#D4AF7A', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                Campeones Anteriores
+              <div style={{ textAlign: 'center', marginBottom: '14px', fontSize: '11px', color: '#38BDF8', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                Top Histórico • Campeones Anteriores
               </div>
 
               {pastEvents.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#94A3B8', padding: '24px', background: '#0E151C', borderRadius: '16px', border: goldBorder }}>
-                  Aún no hay campeones coronados en el Salón de la Fama.
+                <div style={{ textAlign: 'center', color: '#94A3B8', padding: '24px', background: '#090F17', borderRadius: '16px', border: kubaBorder }}>
+                  Aún no hay registros históricos en la clasificación.
                 </div>
               ) : (
                 pastEvents.map((ev) => (
@@ -379,105 +468,37 @@ export default function LeaderboardTab({ userData, t }) {
                         display: 'flex',
                         justifyContent: 'space-between',
                         marginBottom: '12px',
-                        borderBottom: '1px solid rgba(212, 175, 122, 0.2)',
+                        borderBottom: '1px solid rgba(56, 189, 248, 0.18)',
                         paddingBottom: '8px'
                       }}
                     >
-                      <span style={{ fontWeight: '800', color: '#E2C290', fontSize: '13px', textTransform: 'uppercase' }}>{ev.title}</span>
+                      <span style={{ fontWeight: '800', color: '#38BDF8', fontSize: '13px', textTransform: 'uppercase' }}>{ev.title}</span>
                       <span style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600' }}>
-                        {new Date(ev.end_date).toLocaleDateString()}
+                        {ev.end_date ? new Date(ev.end_date).toLocaleDateString() : 'Histórico'}
                       </span>
                     </div>
 
                     {ev.winners && ev.winners.length > 0 ? (
                       ev.winners.map((w, i) => (
-                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <div key={w.id ?? i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                             <span style={{ fontSize: '18px' }}>{getMedal(i)}</span>
-                            <span style={{ color: '#F3F4F6', fontWeight: '700', fontSize: '13px' }}>
-                              {w.username !== 'Usuario' ? `@${w.username}` : `ID: ${w.id || w.userId || 'Desconocido'}`}
+                            <span style={{ color: '#F1F5F9', fontWeight: '700', fontSize: '13px' }}>
+                              {w.username && w.username !== 'Usuario' ? `@${w.username}` : `ID: ${w.id || 'Desconocido'}`}
                             </span>
                           </div>
-                          <div style={{ color: '#E2C290', fontWeight: '800', fontSize: '13px' }}>
-                            {w.score} <span style={{ fontSize: '10px', color: '#94A3B8' }}>pts</span>
+                          <div style={{ color: '#38BDF8', fontWeight: '800', fontSize: '13px' }}>
+                            {w.score} <span style={{ fontSize: '10px', color: '#94A3B8' }}>{t?.('lb_pts') || 'pts'}</span>
                           </div>
                         </div>
                       ))
                     ) : (
                       <div style={{ textAlign: 'center', fontSize: '12px', color: '#94A3B8', padding: '8px 0' }}>
-                        Ningún jugador clasificó en esta temporada.
+                        Ningún jugador clasificó en este registro histórico.
                       </div>
                     )}
                   </div>
                 ))
-              )}
-            </div>
-          )}
-
-          {tab === 'referrals' && (
-            <div className="fade-in">
-              <div style={{ textAlign: 'center', marginBottom: '14px', fontSize: '11px', color: '#D4AF7A', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                {t('lb_lifetime_ref') || 'Top Global Referidos'}
-              </div>
-              {topReferrals.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#94A3B8', padding: '24px' }}>
-                  {t('lb_empty_history') || 'Aún no hay datos históricos.'}
-                </div>
-              ) : (
-                topReferrals.map((item, index) => {
-                  const isTop3 = index < 3;
-                  return (
-                    <div key={item.id} style={modernStyles.rowCard(isTop3)}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div style={{ fontSize: '18px', width: '28px', textAlign: 'center' }}>{getMedal(index)}</div>
-                        <div style={{ fontWeight: '800', color: '#F3F4F6', fontSize: '13px' }}>
-                          {item.username !== 'Usuario' ? `@${item.username}` : `ID: ${item.id}`}
-                        </div>
-                      </div>
-
-                      <div style={{ color: isTop3 ? '#E2C290' : '#F3F4F6', fontWeight: '900', fontSize: '14px', textAlign: 'right' }}>
-                        {item.score}
-                        <span style={{ display: 'block', fontSize: '10px', color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase' }}>
-                          Activos
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          )}
-
-          {tab === 'tasks' && (
-            <div className="fade-in">
-              <div style={{ textAlign: 'center', marginBottom: '4px', fontSize: '14px', color: '#F3F4F6', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                Cazadores Élite
-              </div>
-              <div style={{ textAlign: 'center', marginBottom: '16px', fontSize: '10px', color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase' }}>
-                Puntos por Misiones Completadas
-              </div>
-
-              {topTasks.length === 0 ? (
-                <div style={{ textAlign: 'center', color: '#94A3B8', padding: '24px' }}>
-                  {t('lb_empty_history') || 'Aún no hay datos históricos.'}
-                </div>
-              ) : (
-                topTasks.map((item, index) => {
-                  const isTop3 = index < 3;
-                  return (
-                    <div key={item.id} style={modernStyles.rowCard(isTop3)}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div style={{ fontSize: '18px', width: '28px', textAlign: 'center' }}>{getMedal(index)}</div>
-                        <div style={{ fontWeight: '800', color: '#F3F4F6', fontSize: '13px' }}>
-                          {item.username !== 'Usuario' ? `@${item.username}` : `ID: ${item.id}`}
-                        </div>
-                      </div>
-                      <div style={{ color: isTop3 ? '#E2C290' : '#F3F4F6', fontWeight: '900', fontSize: '14px' }}>
-                        {item.score} <span style={{ fontSize: '10px', color: '#94A3B8', textTransform: 'uppercase' }}>{t('lb_pts') || 'pts'}</span>
-                      </div>
-                    </div>
-                  );
-                })
               )}
             </div>
           )}
