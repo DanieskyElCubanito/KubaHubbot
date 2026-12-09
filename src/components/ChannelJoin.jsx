@@ -1,25 +1,35 @@
 import WebApp from '@twa-dev/sdk';
 import toast, { Toaster } from 'react-hot-toast';
 
-const goldBorder = '1px solid rgba(212, 175, 122, 0.35)';
-const champagneGrad = 'linear-gradient(135deg, #E2C290 0%, #B88E56 100%)';
-const slateCard = 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)';
+const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
+const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+const hubCard = 'linear-gradient(145deg, #0D1520 0%, #132030 100%)';
+
+const formatChannelLabel = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const cleaned = rawUrl
+    .trim()
+    .replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '')
+    .replace(/^@/, '')
+    .split('?')[0];
+  return cleaned ? `@${cleaned}` : rawUrl;
+};
 
 const Icons = {
   shield: (
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
       <polyline points="9 12 11 14 15 10" />
     </svg>
   ),
   channel: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D4AF7A" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
       <path d="M22 2L11 13" />
       <polygon points="22 2 15 22 11 13 2 9 22 2" />
     </svg>
   ),
   diamond: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
       <polygon points="6 3 18 3 22 9 12 21 2 9 6 3" />
       <path d="M11 3 8 9l4 12 4-12-3-6" />
       <path d="M2 9h20" />
@@ -40,57 +50,70 @@ const modernJoin = {
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0B1117',
-    backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(212, 175, 122, 0.08) 0%, #0E151C 72%)',
-    padding: '24px',
+    backgroundColor: '#070C12',
+    backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12) 0%, #070C12 72%)',
+    padding: '22px',
     boxSizing: 'border-box',
-    color: '#F3F4F6',
+    color: '#F1F5F9',
     textAlign: 'center'
   },
   iconBadge: {
     width: '64px',
     height: '64px',
     borderRadius: '18px',
-    background: slateCard,
-    border: goldBorder,
+    background: hubCard,
+    border: kubaBorder,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: '16px',
-    boxShadow: '0 8px 24px rgba(11, 17, 23, 0.5), inset 0 1px 0 rgba(226, 194, 144, 0.16)'
+    marginBottom: '14px',
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)'
   },
   title: {
-    fontSize: '22px',
+    fontSize: '21px',
     fontWeight: '800',
-    color: '#F3F4F6',
+    color: '#F1F5F9',
     textTransform: 'uppercase',
-    margin: '0 0 10px 0',
+    margin: '0 0 8px 0',
     letterSpacing: '0.8px'
   },
   subtitle: {
     fontSize: '13px',
     color: '#94A3B8',
     lineHeight: '1.55',
-    marginBottom: '24px',
+    marginBottom: '20px',
     fontWeight: '500',
-    maxWidth: '340px'
+    maxWidth: '350px'
   },
   card: {
-    background: slateCard,
-    border: goldBorder,
+    background: hubCard,
+    border: kubaBorder,
     borderRadius: '18px',
-    padding: '18px',
+    padding: '16px',
     width: '100%',
     maxWidth: '360px',
     marginBottom: '12px',
-    boxShadow: '0 8px 24px rgba(11, 17, 23, 0.45), inset 0 1px 0 rgba(226, 194, 144, 0.14)',
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(56, 189, 248, 0.14)',
     boxSizing: 'border-box'
+  },
+  channelTag: {
+    display: 'inline-block',
+    background: '#090F17',
+    border: kubaBorder,
+    borderRadius: '8px',
+    padding: '5px 10px',
+    fontSize: '12px',
+    fontWeight: '700',
+    color: '#38BDF8',
+    fontFamily: 'monospace',
+    marginBottom: '12px',
+    wordBreak: 'break-all'
   },
   btnJoin: {
     width: '100%',
-    background: '#0E151C',
-    color: '#F3F4F6',
-    border: goldBorder,
+    background: '#090F17',
+    color: '#F1F5F9',
+    border: kubaBorder,
     borderRadius: '12px',
     padding: '12px 14px',
     fontSize: '12px',
@@ -103,14 +126,14 @@ const modernJoin = {
   btnVerify: {
     width: '100%',
     maxWidth: '360px',
-    background: champagneGrad,
-    color: '#0E151C',
-    border: '1px solid rgba(226, 194, 144, 0.65)',
+    background: kubaGrad,
+    color: '#070C12',
+    border: '1px solid rgba(56, 189, 248, 0.55)',
     borderRadius: '14px',
     padding: '14px 16px',
     fontSize: '13px',
     fontWeight: '900',
-    marginTop: '16px',
+    marginTop: '12px',
     cursor: 'pointer',
     textTransform: 'uppercase',
     letterSpacing: '0.6px',
@@ -118,13 +141,28 @@ const modernJoin = {
     alignItems: 'center',
     justifyContent: 'center',
     gap: '8px',
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    boxShadow: '0 6px 20px rgba(2, 132, 199, 0.35)'
   }
 };
 
 export default function ChannelJoin({ channelStatus, setChannelStatus, setMustJoin }) {
+  const handleOpenChannel = (url) => {
+    if (!url) return;
+    const cleanUrl = url.startsWith('@')
+      ? `https://t.me/${url.slice(1)}`
+      : url.startsWith('http')
+      ? url
+      : `https://${url}`;
+    try {
+      WebApp.openTelegramLink(cleanUrl);
+    } catch {
+      window.open(cleanUrl, '_blank');
+    }
+  };
+
   const handleCheckChannels = async () => {
-    const tid = toast.loading('Verificando accesos en la red...');
+    const tid = toast.loading('Verificando suscripciones en KubaHub...');
     try {
       const res = await fetch('/api', {
         method: 'POST',
@@ -138,7 +176,7 @@ export default function ChannelJoin({ channelStatus, setChannelStatus, setMustJo
 
       if (data.allJoined) {
         setMustJoin(false);
-        toast.success('¡Acceso Concedido! Bienvenido a la plataforma.', { id: tid });
+        toast.success('¡Acceso Concedido! Bienvenido a KubaHub.', { id: tid });
       } else {
         setChannelStatus({
           c1: data.channel1,
@@ -146,7 +184,7 @@ export default function ChannelJoin({ channelStatus, setChannelStatus, setMustJo
           c1_url: data.c1_url,
           c2_url: data.c2_url
         });
-        toast.error('Aún faltan canales por unirte. Revisa la lista.', { id: tid });
+        toast.error('Aún falta unirte a uno de los canales indicados.', { id: tid });
       }
     } catch {
       toast.error('Error de conexión. Intenta de nuevo.', { id: tid });
@@ -159,9 +197,9 @@ export default function ChannelJoin({ channelStatus, setChannelStatus, setMustJo
         position="top-center"
         toastOptions={{
           style: {
-            background: '#141D26',
-            color: '#F3F4F6',
-            border: goldBorder,
+            background: '#0D1520',
+            color: '#F1F5F9',
+            border: kubaBorder,
             fontWeight: '600',
             fontSize: '13px'
           }
@@ -169,43 +207,47 @@ export default function ChannelJoin({ channelStatus, setChannelStatus, setMustJo
       />
 
       <div style={modernJoin.iconBadge}>{Icons.shield}</div>
-      <h2 style={modernJoin.title}>Acceso Restringido</h2>
+      <h2 style={modernJoin.title}>Únete a KubaHub</h2>
       <p style={modernJoin.subtitle}>
-        Para activar tu cuenta y acceder a las misiones, debes ser miembro de nuestras comunidades estratégicas oficiales.
+        1. Toca el botón de cada canal y únete en Telegram.
+        <br />
+        2. Vuelve aquí y pulsa <strong style={{ color: '#38BDF8' }}>"Ya me uní, continuar"</strong>.
       </p>
 
       {channelStatus.c1_url && !channelStatus.c1 && (
         <div style={modernJoin.card}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
             {Icons.channel}
-            <p style={{ margin: 0, fontWeight: '800', fontSize: '14px', color: '#F3F4F6', letterSpacing: '0.4px' }}>
-              Red Primaria
+            <p style={{ margin: 0, fontWeight: '800', fontSize: '14px', color: '#F1F5F9', letterSpacing: '0.4px' }}>
+              Canal Oficial KubaHub
             </p>
           </div>
+          <div style={modernJoin.channelTag}>{formatChannelLabel(channelStatus.c1_url)}</div>
           <button
             type="button"
             style={modernJoin.btnJoin}
-            onClick={() => WebApp.openTelegramLink(channelStatus.c1_url)}
+            onClick={() => handleOpenChannel(channelStatus.c1_url)}
           >
-            INGRESAR AL CANAL
+            ABRIR CANAL Y UNIRME
           </button>
         </div>
       )}
 
       {channelStatus.c2_url && !channelStatus.c2 && (
         <div style={modernJoin.card}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
             {Icons.diamond}
-            <p style={{ margin: 0, fontWeight: '800', fontSize: '14px', color: '#F3F4F6', letterSpacing: '0.4px' }}>
-              Alianza Estratégica
+            <p style={{ margin: 0, fontWeight: '800', fontSize: '14px', color: '#F1F5F9', letterSpacing: '0.4px' }}>
+              Canal Aliado Requerido
             </p>
           </div>
+          <div style={modernJoin.channelTag}>{formatChannelLabel(channelStatus.c2_url)}</div>
           <button
             type="button"
             style={modernJoin.btnJoin}
-            onClick={() => WebApp.openTelegramLink(channelStatus.c2_url)}
+            onClick={() => handleOpenChannel(channelStatus.c2_url)}
           >
-            INGRESAR AL CANAL
+            ABRIR CANAL Y UNIRME
           </button>
         </div>
       )}
