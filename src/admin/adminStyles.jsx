@@ -4,7 +4,7 @@ export const hubCard = 'linear-gradient(145deg, #0D1520 0%, #132030 100%)';
 
 export const isCupWithdrawal = (w) => {
   const addr = String(w?.wallet_address || '').trim();
-  return w?.method === 'cup' || /^[56]\d{7}$/.test(addr) \vert{}\vert{} /^\d{16}$/.test(addr);
+  return w?.method === 'cup' || /^[56]\d{7}$/.test(addr) || /^\d{16}$/.test(addr);
 };
 
 export const Icons = {
