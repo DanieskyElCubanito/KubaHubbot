@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 import { kubaBorder, kubaGrad, hubCard } from './adminStyles.jax';
-import WithdrawalsSection from './WithdrawalsSection';
-import ConfigSection from './ConfigSection';
-import UsersSection from './UsersSection';
-import TasksBroadcastSection from './TasksBroadcastSection';
-import EventsSection from './EventsSection';
+import WithdrawalsSection from './WithdrawalsSection.jsx';
+import ConfigSection from './ConfigSection.jsx';
+import UsersSection from './UsersSection.jsx';
+import TasksBroadcastSection from './TasksBroadcastSection.jsx';
+import EventsSection from './EventsSection.jsx';
 
 const shieldIcon = (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
