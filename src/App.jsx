@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import WebApp from '@twa-dev/sdk';
-import toast, { Toaster } from 'react-hot-toast';
+import { Toaster } from 'react-hot-toast';
 import { es } from './locales/es';
 import { en } from './locales/en';
 
@@ -16,17 +16,27 @@ import ChannelJoin from './components/ChannelJoin';
 
 const translations = { es, en };
 
-const goldBorder = '1px solid rgba(212, 175, 122, 0.35)';
-const champagneGrad = 'linear-gradient(135deg, #E2C290 0%, #B88E56 100%)';
-const slateCard = 'linear-gradient(145deg, #141D26 0%, #1B2632 100%)';
+const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
+const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+const hubCard = 'linear-gradient(145deg, #0D1520 0%, #132030 100%)';
+
+const isAdminRoute = () => {
+  try {
+    const path = String(window.location.pathname || '').replace(/\/+$/, '');
+    const params = new URLSearchParams(window.location.search || '');
+    return path.endsWith('/admin') || params.get('admin') === '1' || params.get('panel') === 'admin';
+  } catch {
+    return false;
+  }
+};
 
 const modernTheme = {
   container: {
-    backgroundColor: '#0B1117',
-    backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(212, 175, 122, 0.08) 0%, #0E151C 72%)',
+    backgroundColor: '#070C12',
+    backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12) 0%, #070C12 72%)',
     minHeight: '100vh',
     height: 'var(--tg-viewport-height, 100vh)',
-    color: '#F3F4F6',
+    color: '#F1F5F9',
     fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
     display: 'flex',
     flexDirection: 'column',
@@ -48,81 +58,103 @@ const modernTheme = {
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0B1117',
-    backgroundImage: 'radial-gradient(circle at 50% 25%, rgba(212, 175, 122, 0.10) 0%, #0E151C 75%)',
+    backgroundColor: '#070C12',
+    backgroundImage: 'radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.12) 0%, #070C12 75%)',
     padding: '24px',
     textAlign: 'center',
     boxSizing: 'border-box'
   },
   splashCard: {
     width: '100%',
-    maxWidth: '250px',
+    maxWidth: '260px',
     padding: '28px 20px 24px 20px',
     borderRadius: '18px',
-    background: slateCard,
-    border: goldBorder,
-    boxShadow: '0 14px 34px rgba(11, 17, 23, 0.65), inset 0 1px 0 rgba(226, 194, 144, 0.22)',
+    background: hubCard,
+    border: kubaBorder,
+    boxShadow: '0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(56, 189, 248, 0.2)',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     boxSizing: 'border-box'
   },
   errorCard: {
-    background: slateCard,
-    border: goldBorder,
+    background: hubCard,
+    border: kubaBorder,
     borderRadius: '20px',
     padding: '26px 22px',
     maxWidth: '340px',
     width: '100%',
-    boxShadow: '0 12px 32px rgba(11, 17, 23, 0.55), inset 0 1px 0 rgba(226, 194, 144, 0.16)',
+    boxShadow: '0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(56, 189, 248, 0.16)',
     boxSizing: 'border-box'
   },
   btnRetry: {
     marginTop: '18px',
     width: '100%',
     padding: '13px 22px',
-    background: champagneGrad,
-    color: '#0E151C',
-    border: '1px solid rgba(226, 194, 144, 0.65)',
+    background: kubaGrad,
+    color: '#070C12',
+    border: '1px solid rgba(56, 189, 248, 0.55)',
     borderRadius: '12px',
     fontWeight: '800',
     fontSize: '13px',
     letterSpacing: '0.5px',
     cursor: 'pointer',
-    textTransform: 'uppercase'
+    textTransform: 'uppercase',
+    boxShadow: '0 6px 18px rgba(2, 132, 199, 0.35)'
   }
 };
 
 const safeStorage = {
   get: (key) => {
-    try { return localStorage.getItem(key); }
-    catch (e) { return null; }
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
   },
   set: (key, value) => {
-    try { localStorage.setItem(key, value); }
-    catch (e) { console.warn("LocalStorage bloqueado, usando memoria temporal."); }
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Almacenamiento no disponible
+    }
   }
 };
 
 function App() {
+  const [standaloneAdmin, setStandaloneAdmin] = useState(isAdminRoute);
   const [status, setStatus] = useState('loading');
   const [activeTab, setActiveTab] = useState('home');
   const [userData, setUserData] = useState(null);
-  const [stats, setStats] = useState({ n1: 0, c1: "0.00" });
+  const [appConfig, setAppConfig] = useState(null);
+  const [stats, setStats] = useState({ n1: 0, c1: '0.00' });
   const [errorMessage, setErrorMessage] = useState('');
 
-  const [lang, setLang] = useState(safeStorage.get('click_lang') || 'es');
+  const [lang, setLang] = useState(safeStorage.get('kubacup_lang') || 'es');
   const initialized = useRef(false);
+
+  useEffect(() => {
+    const onPopState = () => setStandaloneAdmin(isAdminRoute());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const t = (key, vars) => {
     let text = translations[lang]?.[key] ?? translations.es?.[key] ?? key;
-    if (vars) Object.entries(vars).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
+    if (vars) {
+      Object.entries(vars).forEach(([name, value]) => {
+        text = text.split(`{${name}}`).join(String(value));
+      });
+    }
     return text;
   };
 
   const [mustJoin, setMustJoin] = useState(false);
   const [channelStatus, setChannelStatus] = useState({
-    c1: true, c2: true, c1_url: '', c2_url: ''
+    c1: true,
+    c2: true,
+    c1_url: '',
+    c2_url: ''
   });
 
   const safeErrorMessage = (errorPayload, fallbackMsg) => {
@@ -130,7 +162,11 @@ function App() {
     if (typeof errorPayload === 'string') return errorPayload;
     if (errorPayload.message) return errorPayload.message;
     if (errorPayload.error) return errorPayload.error;
-    try { return JSON.stringify(errorPayload); } catch { return fallbackMsg; }
+    try {
+      return JSON.stringify(errorPayload);
+    } catch {
+      return fallbackMsg;
+    }
   };
 
   const verifyUser = async (teleUser, startParam) => {
@@ -175,7 +211,10 @@ function App() {
 
       if (data && data.success && data.user) {
         setUserData(data.user);
-        setStats(data.stats || { n1: 0, c1: "0.00" });
+        setStats(data.stats || { n1: 0, c1: '0.00' });
+        if (data.config) {
+          setAppConfig(data.config);
+        }
 
         if (data.mandatory && !data.mandatory.all_joined) {
           setChannelStatus({
@@ -189,18 +228,20 @@ function App() {
 
         setStatus('member');
       } else {
-        setErrorMessage(safeErrorMessage(data, "Fallo al sincronizar con el servidor central."));
+        setErrorMessage(safeErrorMessage(data, 'Fallo al sincronizar con el servidor central.'));
         setStatus('error');
       }
     } catch (err) {
-      const errPayload = err.response?.data || err;
-      setErrorMessage(safeErrorMessage(errPayload, "Error de red o base de datos."));
+      const errPayload = err?.response?.data || err;
+      setErrorMessage(safeErrorMessage(errPayload, 'Error de red o base de datos.'));
       setStatus('error');
     }
   };
 
   useEffect(() => {
+    if (standaloneAdmin) return;
     if (initialized.current) return;
+
     const initTimer = setTimeout(() => {
       try {
         WebApp.ready();
@@ -210,10 +251,10 @@ function App() {
         const initData = WebApp.initData;
         const inviterId = WebApp.initDataUnsafe?.start_param;
 
-        if (!safeStorage.get('click_lang') && user?.language_code) {
+        if (!safeStorage.get('kubacup_lang') && user?.language_code) {
           const detectedLang = user.language_code.startsWith('es') ? 'es' : 'en';
           setLang(detectedLang);
-          safeStorage.set('click_lang', detectedLang);
+          safeStorage.set('kubacup_lang', detectedLang);
         }
 
         if (!user || !initData) {
@@ -224,17 +265,36 @@ function App() {
 
         initialized.current = true;
         verifyUser(user, inviterId);
-      } catch (e) {
-        setErrorMessage("Error de compatibilidad con la plataforma.");
+      } catch {
+        setErrorMessage('Error de compatibilidad con la plataforma.');
         setStatus('error');
       }
     }, 150);
+
     return () => clearTimeout(initTimer);
-  }, []);
+  }, [standaloneAdmin]);
+
+  if (standaloneAdmin) {
+    return (
+      <AdminDashboard
+        t={t}
+        onExitAdmin={() => {
+          try {
+            window.history.replaceState({}, '', '/');
+          } catch {}
+          setStandaloneAdmin(false);
+          setActiveTab('home');
+        }}
+      />
+    );
+  }
 
   const handleShare = () => {
-    const inviteLink = `https://t.me/TeleGemAds_bot/app?startapp=${userData?.id}`;
-    WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(t('share_text'))}`);
+    const botHandle = appConfig?.bot_username || WebApp.initDataUnsafe?.bot?.username || 'KubaHubBot';
+    const inviteLink = `https://t.me/${botHandle}/app?startapp=${userData?.id || ''}`;
+    WebApp.openTelegramLink(
+      `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(t('share_text') || '')}`
+    );
   };
 
   if (status === 'loading') {
@@ -248,35 +308,29 @@ function App() {
           }
         `}</style>
         <div style={modernTheme.splashCard}>
-          <svg
-            width="52"
-            height="46"
-            viewBox="0 0 64 56"
-            fill="none"
-            style={{ marginBottom: '14px' }}
-          >
+          <svg width="52" height="46" viewBox="0 0 64 56" fill="none" style={{ marginBottom: '14px' }}>
             <polygon
               points="16,4 48,4 60,20 32,52 4,20"
-              fill="rgba(212, 175, 122, 0.12)"
-              stroke="#E2C290"
+              fill="rgba(56, 189, 248, 0.12)"
+              stroke="#38BDF8"
               strokeWidth="2.4"
               strokeLinejoin="round"
             />
-            <line x1="4" y1="20" x2="60" y2="20" stroke="#D4AF7A" strokeWidth="1.8" />
-            <polyline points="16,4 22,20 32,52 42,20 48,4" stroke="#E2C290" strokeWidth="1.8" strokeLinejoin="round" />
+            <line x1="4" y1="20" x2="60" y2="20" stroke="#38BDF8" strokeWidth="1.8" />
+            <polyline points="16,4 22,20 32,52 42,20 48,4" stroke="#38BDF8" strokeWidth="1.8" strokeLinejoin="round" />
           </svg>
 
           <div
             style={{
               fontSize: '21px',
-              fontWeight: '600',
+              fontWeight: '700',
               letterSpacing: '2px',
-              color: '#F3F4F6',
+              color: '#F1F5F9',
               textTransform: 'uppercase',
               lineHeight: 1.15
             }}
           >
-            TELEGEM
+            KUBAHUB
           </div>
 
           <div
@@ -298,8 +352,8 @@ function App() {
               width: '100%',
               height: '6px',
               borderRadius: '999px',
-              background: '#0E151C',
-              border: goldBorder,
+              background: '#090F17',
+              border: kubaBorder,
               overflow: 'hidden',
               position: 'relative',
               marginBottom: '10px'
@@ -310,7 +364,7 @@ function App() {
                 width: '72%',
                 height: '100%',
                 borderRadius: '999px',
-                background: champagneGrad,
+                background: kubaGrad,
                 animation: 'splashSweep 1.8s ease-in-out infinite'
               }}
             />
@@ -329,17 +383,17 @@ function App() {
       <div style={modernTheme.center}>
         <div style={modernTheme.errorCard}>
           <div style={{ marginBottom: '12px', display: 'flex', justifyContent: 'center' }}>
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#E2C290" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
               <line x1="12" y1="9" x2="12" y2="13" />
               <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
           </div>
-          <h2 style={{ color: '#F3F4F6', margin: '0 0 10px 0', fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <h2 style={{ color: '#F1F5F9', margin: '0 0 10px 0', fontSize: '17px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
             {t('access_interrupted') || 'Conexión Fallida'}
           </h2>
 
-          <div style={{ background: '#0E151C', padding: '14px', borderRadius: '12px', border: goldBorder, marginBottom: '16px' }}>
+          <div style={{ background: '#090F17', padding: '14px', borderRadius: '12px', border: kubaBorder, marginBottom: '16px' }}>
             <p style={{ color: '#94A3B8', fontSize: '12px', lineHeight: '1.55', margin: 0, wordBreak: 'break-word', fontWeight: '500' }}>
               {errorMessage}
             </p>
@@ -370,9 +424,9 @@ function App() {
         toastOptions={{
           duration: 3000,
           style: {
-            background: '#141D26',
-            color: '#F3F4F6',
-            border: goldBorder,
+            background: '#0D1520',
+            color: '#F1F5F9',
+            border: kubaBorder,
             fontWeight: '600',
             fontSize: '13px'
           }
@@ -388,6 +442,7 @@ function App() {
               t={t}
               lang={lang}
               setLang={setLang}
+              appConfig={appConfig}
             />
           </div>
         )}
@@ -399,14 +454,52 @@ function App() {
               t={t}
               lang={lang}
               setLang={setLang}
+              appConfig={appConfig}
             />
           </div>
         )}
-        {activeTab === 'market' && <div className="fade-in"><MarketTab t={t} /></div>}
-        {activeTab === 'referrals' && <div className="fade-in"><ShareTab stats={stats} handleShare={handleShare} userId={userData?.id} totalReferralEarnings={userData?.referral_earnings} t={t} /></div>}
-        {activeTab === 'wallet' && <div className="fade-in"><WalletTab userData={userData} setUserData={setUserData} t={t} /></div>}
-        {activeTab === 'admin' && <div className="fade-in"><AdminDashboard t={t} /></div>}
-        {activeTab === 'leaderboard' && <div className="fade-in"><LeaderboardTab userData={userData} t={t} /></div>}
+        {activeTab === 'market' && (
+          <div className="fade-in">
+            <MarketTab t={t} appConfig={appConfig} userData={userData} />
+          </div>
+        )}
+        {activeTab === 'referrals' && (
+          <div className="fade-in">
+            <ShareTab
+              stats={stats}
+              handleShare={handleShare}
+              userId={userData?.id}
+              totalReferralEarnings={userData?.referral_earnings}
+              t={t}
+              appConfig={appConfig}
+              userData={userData}
+            />
+          </div>
+        )}
+        {activeTab === 'wallet' && (
+          <div className="fade-in">
+            <WalletTab userData={userData} setUserData={setUserData} t={t} appConfig={appConfig} />
+          </div>
+        )}
+        {activeTab === 'admin' && (
+          <div className="fade-in">
+            <AdminDashboard
+              t={t}
+              onExitAdmin={() => {
+                try {
+                  window.history.replaceState({}, '', '/');
+                } catch {}
+                setStandaloneAdmin(false);
+                setActiveTab('home');
+              }}
+            />
+          </div>
+        )}
+        {activeTab === 'leaderboard' && (
+          <div className="fade-in">
+            <LeaderboardTab userData={userData} t={t} appConfig={appConfig} />
+          </div>
+        )}
       </div>
       <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} userData={userData} t={t} />
     </div>
