@@ -3,7 +3,7 @@ import WebApp from '@twa-dev/sdk';
 import { Toaster } from 'react-hot-toast';
 import { es } from './locales/es';
 import { en } from './locales/en';
-
+ 
 import HomeTab from './components/HomeTab';
 import AdsTab from './components/AdsTab';
 import ShareTab from './components/ShareTab';
