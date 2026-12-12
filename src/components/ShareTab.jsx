@@ -118,12 +118,12 @@ const modernStyles = {
 };
 
 function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData }) {
-  const [referralsList, setReferralsList] = useState(stats?.referralsList || []);
-  const [earnings, setEarnings] = useState(totalReferralEarnings ?? stats?.c1 ?? 0);
+  const [referralsList, setReferralsList] = useState(Array.isArray(stats?.referralsList) ? stats.referralsList : []);
+  const [earnings, setEarnings] = useState(Number(totalReferralEarnings ?? stats?.c1 ?? 0));
   const [loading, setLoading] = useState(false);
   const [activeSection, setActiveSection] = useState('active'); // 'active' | 'pending' | 'blocked'
 
-  const cupRate = Number(
+  const panelRate = Number(
     appConfig?.cup_rate ??
       userData?.cup_rate ??
       userData?.cup_price ??
@@ -136,7 +136,7 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
       0
   );
 
-  const minWithdrawCup = Number(
+  const panelMinCup = Number(
     appConfig?.min_withdraw_cup ??
       userData?.min_withdraw_cup ??
       0
@@ -150,8 +150,18 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
       0
   );
 
+  const [cupRate, setCupRate] = useState(panelRate);
+  const [minWithdrawCup, setMinWithdrawCup] = useState(panelMinCup);
   const [sysPercent, setSysPercent] = useState(panelPercent);
   const [sysBonusCup, setSysBonusCup] = useState(panelBonusCup);
+
+  useEffect(() => {
+    setCupRate(panelRate);
+  }, [panelRate]);
+
+  useEffect(() => {
+    setMinWithdrawCup(panelMinCup);
+  }, [panelMinCup]);
 
   useEffect(() => {
     setSysPercent(panelPercent);
@@ -162,22 +172,38 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
   }, [panelBonusCup]);
 
   const fetchReferrals = useCallback(async () => {
+    if (!userId) return;
     setLoading(true);
     try {
       const data = await botApi.getReferrals();
       if (data && data.success) {
         setReferralsList(Array.isArray(data.referrals) ? data.referrals : []);
-        setEarnings(data.earnings ?? 0);
+        setEarnings(Number(data.earnings ?? 0));
 
-        if (data.sys_percent !== undefined && Number.isFinite(Number(data.sys_percent))) {
-          setSysPercent(Number(data.sys_percent));
+        const backendRate = Number(data.cup_rate);
+        const effectiveRate = Number.isFinite(backendRate) && backendRate > 0 ? backendRate : cupRate;
+        if (Number.isFinite(backendRate) && backendRate > 0) {
+          setCupRate(backendRate);
         }
 
-        if (data.sys_bonus_cup !== undefined && Number.isFinite(Number(data.sys_bonus_cup))) {
-          setSysBonusCup(Number(data.sys_bonus_cup));
-        } else if (data.sys_bonus !== undefined && Number.isFinite(Number(data.sys_bonus))) {
-          const rawBonus = Number(data.sys_bonus);
-          setSysBonusCup(cupRate > 0 ? Number((rawBonus * cupRate).toFixed(2)) : rawBonus);
+        if (data.min_withdraw_cup !== undefined && Number.isFinite(Number(data.min_withdraw_cup))) {
+          setMinWithdrawCup(Number(data.min_withdraw_cup));
+        }
+
+        const rawPct = data.sys_percent ?? data.ref_percent;
+        if (rawPct !== undefined && Number.isFinite(Number(rawPct))) {
+          setSysPercent(Number(rawPct));
+        }
+
+        const rawBonusCup = data.sys_bonus_cup ?? data.ref_bonus_cup;
+        if (rawBonusCup !== undefined && Number.isFinite(Number(rawBonusCup))) {
+          setSysBonusCup(Number(rawBonusCup));
+        } else {
+          const rawBonus = data.sys_bonus ?? data.ref_bonus_gemas;
+          if (rawBonus !== undefined && Number.isFinite(Number(rawBonus))) {
+            const numBonus = Number(rawBonus);
+            setSysBonusCup(effectiveRate > 0 ? Number((numBonus * effectiveRate).toFixed(2)) : numBonus);
+          }
         }
       }
     } catch {
@@ -185,26 +211,26 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
     } finally {
       setLoading(false);
     }
-  }, [cupRate]);
+  }, [userId, cupRate]);
 
   useEffect(() => {
     if (userId) fetchReferrals();
   }, [userId, fetchReferrals]);
 
   const minThresholdUsd =
-    cupRate > 0 && minWithdrawCup > 0 ? Math.min(0.05, minWithdrawCup / cupRate) : 0;
+    cupRate > 0 && minWithdrawCup > 0 ? Math.min(0.05, minWithdrawCup / cupRate) : 0.05;
 
   const enrichedReferrals = referralsList.map((ref) => {
     const isHuman = Boolean(ref.is_human);
     const isBlocked = !isHuman || Boolean(ref.is_blocked) || Boolean(ref.banned);
     const childTotalUSDT = Number(ref.total_earnings || 0);
-    const isActive = !isBlocked && childTotalUSDT >= minThresholdUsd;
+    const isActive = !isBlocked && childTotalUSDT > 0 && childTotalUSDT >= minThresholdUsd;
 
     let generatedTotalUSDT = sysPercent > 0 ? childTotalUSDT * (sysPercent / 100) : 0;
     if (isActive && sysBonusCup > 0 && cupRate > 0) {
       generatedTotalUSDT += sysBonusCup / cupRate;
     }
-    const generatedCup = isActive ? Number((generatedTotalUSDT * cupRate).toFixed(2)) : 0;
+    const generatedCup = isActive && cupRate > 0 ? Number((generatedTotalUSDT * cupRate).toFixed(2)) : 0;
 
     return {
       ...ref,
@@ -226,26 +252,45 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
       ? pendingList
       : blockedList;
 
-  const backendCupEarnings = cupRate > 0 ? Number((Number(earnings || 0) * cupRate).toFixed(2)) : Number(earnings || 0);
+  const backendCupEarnings =
+    cupRate > 0 ? Number((Number(earnings || 0) * cupRate).toFixed(2)) : Number(earnings || 0);
   const computedTeamCup = Number(
     activeList.reduce((acc, item) => acc + item.generatedCup, 0).toFixed(2)
   );
   const cupEarnings = Math.max(backendCupEarnings, computedTeamCup);
 
-  const botUsername = WebApp.initDataUnsafe?.bot?.username || 'KubaHubBot';
-  const inviteLink = `https://t.me/${botUsername}/app?startapp=${userId}`;
+  const botUsername =
+    appConfig?.bot_username ||
+    userData?.bot_username ||
+    WebApp.initDataUnsafe?.bot?.username ||
+    'KubaHubBot';
+  const inviteLink = `https://t.me/${botUsername}/app?startapp=${userId || ''}`;
 
   const handleCopy = () => {
     if (!userId) return toast.error('Error al identificar la cuenta');
-    navigator.clipboard?.writeText(inviteLink)
-      .then(() => toast.success(t?.('ref_toast_copy_ok') || '¡Enlace copiado al portapapeles!'))
-      .catch(() => toast.error(t?.('ref_toast_copy_fail') || 'Error al copiar'));
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(inviteLink)
+        .then(() => toast.success(t?.('ref_toast_copy_ok') || '¡Enlace copiado al portapapeles!'))
+        .catch(() => toast.error(t?.('ref_toast_copy_fail') || 'Error al copiar'));
+    } else {
+      toast.error(t?.('ref_toast_copy_fail') || 'No se pudo copiar en este dispositivo');
+    }
   };
 
   const handleShare = () => {
     if (!userId) return toast.error('Error al identificar la cuenta');
     const text = t?.('share_text') || '¡Entra a KubaHub, completa misiones y gana $CUP con retiros en cripto!';
-    WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(text)}`);
+    try {
+      WebApp.openTelegramLink(
+        `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(text)}`
+      );
+    } catch {
+      window.open(
+        `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(text)}`,
+        '_blank'
+      );
+    }
   };
 
   const hasAnyConfigLine =
