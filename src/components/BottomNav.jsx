@@ -40,11 +40,6 @@ const TabIcons = {
       <circle cx="17" cy="8" r="2.5" />
       <path d="M16 14.5a5.5 5.5 0 0 1 6 4.5v1h-3" />
     </svg>
-  ),
-  admin: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
   )
 };
 
@@ -52,10 +47,7 @@ const KUBA_ACTIVE_GRAD = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
 const DARK_INK = '#070C12';
 const SLATE_INACTIVE = '#94A3B8';
 
-export default function BottomNav({ activeTab, setActiveTab, userData, t }) {
-  const ADMIN_IDS = ['8968109534', '8892196101'];
-  const isAdmin = userData && ADMIN_IDS.includes(String(userData.id));
-
+export default function BottomNav({ activeTab, setActiveTab, t }) {
   const getLabel = (key, fallback) => {
     const val = typeof t === 'function' ? t(key) : null;
     return !val || val === key ? fallback : val;
@@ -68,10 +60,6 @@ export default function BottomNav({ activeTab, setActiveTab, userData, t }) {
     { id: 'leaderboard', label: getLabel('nav_leaderboard', 'RANKING'), icon: TabIcons.leaderboard },
     { id: 'referrals', label: getLabel('nav_referrals', 'RED'), icon: TabIcons.referrals }
   ];
-
-  if (isAdmin) {
-    tabs.push({ id: 'admin', label: getLabel('nav_admin', 'ADMIN'), icon: TabIcons.admin });
-  }
 
   return (
     <div
@@ -106,7 +94,7 @@ export default function BottomNav({ activeTab, setActiveTab, userData, t }) {
             onClick={() => setActiveTab(tab.id)}
             style={{
               flex: 1,
-              maxWidth: '76px',
+              maxWidth: '88px',
               height: '52px',
               minWidth: 0,
               background: isActive ? KUBA_ACTIVE_GRAD : 'transparent',
