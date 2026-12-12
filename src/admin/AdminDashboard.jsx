@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
-import { kubaBorder, kubaGrad, hubCard } from './adminStyles.jax';
+import { kubaBorder, kubaGrad, hubCard } from './adminStyles.jsx';
 import WithdrawalsSection from './WithdrawalsSection.jsx';
 import ConfigSection from './ConfigSection.jsx';
 import UsersSection from './UsersSection.jsx';
