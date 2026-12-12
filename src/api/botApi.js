@@ -1,33 +1,74 @@
-import axios from 'axios';
 import WebApp from '@twa-dev/sdk';
 
-const api = axios.create({
-  baseURL: '/api', 
-  timeout: 25000, 
-  headers: { 'Content-Type': 'application/json' }
-});
+const API_URL = '/api';
+const DEFAULT_TIMEOUT_MS = 25000;
 
-api.interceptors.request.use((config) => {
-  const initData = WebApp.initData;
-  if (initData) {
-    config.headers['X-Telegram-Init-Data'] = initData;
+const getInitData = () => {
+  try {
+    return WebApp?.initData || window?.Telegram?.WebApp?.initData || '';
+  } catch {
+    return '';
   }
-  return config;
-});
+};
 
 const postAction = async (action, payload = {}) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+
   try {
-    const res = await api.post('', { action, ...payload });
-    return res.data;
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+
+    const initData = getInitData();
+    if (initData) {
+      headers['X-Telegram-Init-Data'] = initData;
+    }
+
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ action, ...payload }),
+      signal: controller.signal
+    });
+
+    const rawText = await res.text();
+    let data = {};
+
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = { message: rawText };
+      }
+    }
+
+    if (!res.ok || data?.success === false) {
+      const serverMsg =
+        data?.error ||
+        data?.message ||
+        `Error HTTP ${res.status}`;
+      throw new Error(
+        typeof serverMsg === 'object' ? JSON.stringify(serverMsg) : String(serverMsg)
+      );
+    }
+
+    return data;
   } catch (error) {
-    const errorMessage = error.response?.data?.error || error.response?.data?.message || error.message;
+    const errorMessage =
+      error?.name === 'AbortError'
+        ? 'Tiempo de espera agotado al conectar con el servidor.'
+        : error?.message || 'Error de conexión';
+
     console.error(`[API Error - ${action}]:`, errorMessage);
-    throw new Error(typeof errorMessage === 'object' ? JSON.stringify(errorMessage) : errorMessage);
+    throw new Error(errorMessage);
+  } finally {
+    clearTimeout(timer);
   }
 };
 
 export const botApi = {
-  // El backend extrae el ID de la firma de Telegram (initData), por lo que no es necesario pasar el userId en el payload.
+  // El backend extrae el ID de la firma de Telegram (initData)
   verifyUser: (user, startParam) => postAction('verify', { user, start_param: startParam }),
   verifyHuman: (method) => postAction('verify-human', { method }),
 
@@ -47,7 +88,7 @@ export const botApi = {
   generatePaymentWallet: (payload) => postAction('generate-payment-wallet', payload),
   verifyCryptoPayment: (payload) => postAction('verify-crypto-payment', payload),
 
-  // Panel Admin (El backend valida criptográficamente si el firmante es Administrador en ADMIN_IDS)
+  // Panel Admin (El backend valida criptográficamente si el firmante es Administrador)
   adminGetConfig: () => postAction('admin-get-config'),
   adminUpdateConfig: (config) => postAction('admin-update-config', { config }),
   adminStats: () => postAction('admin-stats'),
