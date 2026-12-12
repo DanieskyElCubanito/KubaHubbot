@@ -8,7 +8,7 @@ import HomeTab from './components/HomeTab';
 import AdsTab from './components/AdsTab';
 import ShareTab from './components/ShareTab';
 import BottomNav from './components/BottomNav';
-import AdminDashboard from './components/AdminDashboard';
+import AdminDashboard from './admin/AdminDashboard';
 import WalletTab from './components/WalletTab';
 import MarketTab from './components/MarketTab';
 import LeaderboardTab from './components/LeaderboardTab';
@@ -417,6 +417,8 @@ function App() {
     );
   }
 
+  const currentTab = activeTab === 'admin' ? 'home' : activeTab;
+
   return (
     <div style={modernTheme.container}>
       <Toaster
@@ -433,7 +435,7 @@ function App() {
         }}
       />
       <div style={modernTheme.main}>
-        {activeTab === 'home' && (
+        {currentTab === 'home' && (
           <div className="fade-in">
             <HomeTab
               userData={userData}
@@ -446,7 +448,7 @@ function App() {
             />
           </div>
         )}
-        {activeTab === 'tasks' && (
+        {currentTab === 'tasks' && (
           <div className="fade-in">
             <AdsTab
               userData={userData}
@@ -458,12 +460,12 @@ function App() {
             />
           </div>
         )}
-        {activeTab === 'market' && (
+        {currentTab === 'market' && (
           <div className="fade-in">
             <MarketTab t={t} appConfig={appConfig} userData={userData} />
           </div>
         )}
-        {activeTab === 'referrals' && (
+        {currentTab === 'referrals' && (
           <div className="fade-in">
             <ShareTab
               stats={stats}
@@ -476,32 +478,18 @@ function App() {
             />
           </div>
         )}
-        {activeTab === 'wallet' && (
+        {currentTab === 'wallet' && (
           <div className="fade-in">
             <WalletTab userData={userData} setUserData={setUserData} t={t} appConfig={appConfig} />
           </div>
         )}
-        {activeTab === 'admin' && (
-          <div className="fade-in">
-            <AdminDashboard
-              t={t}
-              onExitAdmin={() => {
-                try {
-                  window.history.replaceState({}, '', '/');
-                } catch {}
-                setStandaloneAdmin(false);
-                setActiveTab('home');
-              }}
-            />
-          </div>
-        )}
-        {activeTab === 'leaderboard' && (
+        {currentTab === 'leaderboard' && (
           <div className="fade-in">
             <LeaderboardTab userData={userData} t={t} appConfig={appConfig} />
           </div>
         )}
       </div>
-      <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} userData={userData} t={t} />
+      <BottomNav activeTab={currentTab} setActiveTab={setActiveTab} userData={userData} t={t} />
     </div>
   );
 }
