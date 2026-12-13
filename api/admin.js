@@ -51,28 +51,6 @@ async function atomicAddBalance(userId, deltaBalance, deltaTotalEarnings = 0) {
     return { ok: false, error: 'El saldo del usuario estaba cambiando simultáneamente. Intenta de nuevo.' };
 }
 
-async function sendBroadcastOne(chatId, { text, photo, parseMode, reply_markup }) {
-    const method = photo ? 'sendPhoto' : 'sendMessage';
-    const body = photo
-        ? { chat_id: chatId, photo, caption: text || undefined, parse_mode: parseMode, reply_markup }
-        : { chat_id: chatId, text, parse_mode: parseMode, reply_markup, disable_web_page_preview: true };
-    for (let attempt = 0; attempt < 2; attempt++) {
-        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        });
-        if (res.ok) return true;
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 429 && attempt === 0) {
-            await new Promise(r => setTimeout(r, (Number(data?.parameters?.retry_after) || 1) * 1000));
-            continue;
-        }
-        return false;
-    }
-    return false;
-}
-
 async function sendPhotoBase64(chatId, base64Data, fileName = 'comprobante_pagosmovil.jpg', caption = '') {
     if (!chatId || !base64Data || !BOT_TOKEN) return false;
     const cleanBase64 = String(base64Data).includes(',')
@@ -172,19 +150,28 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
 
     if (action === 'admin-send-sorteo') {
         const target = String(reqBody?.targetId || '').trim();
-        const tgmAmount = Number(reqBody?.amount);
-        if (!target || !Number.isFinite(tgmAmount) || tgmAmount <= 0) {
-            return { status: 400, body: { success: false, error: 'Cantidad de Tokens inválida.' } };
+        const rawAmount = Number(reqBody?.amount);
+        const cupAmount = Number(reqBody?.amount_cup);
+        if (!target || (!Number.isFinite(rawAmount) || rawAmount <= 0) && (!Number.isFinite(cupAmount) || cupAmount <= 0)) {
+            return { status: 400, body: { success: false, error: 'Cantidad inválida.' } };
         }
-        const usdtAmount = round4(tgmAmount / 1000);
+
+        const { data: cfgRow } = await supabase.from('system_settings').select('cup_rate').eq('id', 1).maybeSingle();
+        const rate = Number(cfgRow?.cup_rate || DEFAULT_CUP_RATE);
+        const usdtAmount = Number.isFinite(cupAmount) && cupAmount > 0
+            ? round4(cupAmount / (rate > 0 ? rate : DEFAULT_CUP_RATE))
+            : round4(rawAmount);
+        const displayCup = Number.isFinite(cupAmount) && cupAmount > 0
+            ? cupAmount.toFixed(2)
+            : (rawAmount * (rate > 0 ? rate : DEFAULT_CUP_RATE)).toFixed(2);
 
         const credit = await atomicAddBalance(target, usdtAmount, usdtAmount);
         if (!credit.ok) return { status: 409, body: { success: false, error: credit.error } };
 
         await supabase.from('history_logs').insert([{
             user_id: target,
-            title: '🎁 Premio de Comando',
-            description: `Acreditación manual | +${tgmAmount.toFixed(2)} $TGM`,
+            title: '🎁 Premio de KubaHub',
+            description: `Acreditación manual | +${displayCup} $CUP`,
             amount: usdtAmount
         }]);
         return { status: 200, body: { success: true, balance: credit.balance } };
@@ -304,7 +291,6 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
         }
 
         const withdrawAmount = Number(withdrawal.amount);
-        const canjeTGM = (withdrawAmount * 1000).toFixed(2);
 
         const { data: config } = await supabase
             .from('system_settings')
@@ -335,7 +321,7 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
                 .update({
                     title: '✅ Retiro Completado',
                     description: isCup
-                        ? `Liquidado en CUP (${cupLabel}) | Neto: ${netCup.toFixed(2)} CUP`
+                        ? `Liquidado en CUP (${cupLabel}) | Neto: ${netCup.toFixed(2)} $CUP`
                         : `Liquidado | <a href="https://tonscan.org/tx/${safeTxid}" target="_blank">Ver TX</a>`
                 })
                 .eq('id', lastLog.id);
@@ -353,9 +339,8 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
                     `✅ <b>RETIRO EN CUP APROBADO</b>\n\n` +
                     `💳 <b>Método:</b> ${escapeHtml(cupLabel)}\n` +
                     `📌 <b>Destino:</b> <code>${escapeHtml(withdrawal.wallet_address)}</code>\n` +
-                    `💰 <b>Canje:</b> ${canjeTGM} $TGM\n` +
-                    `💵 <b>Monto Neto Enviado:</b> ${netCup.toFixed(2)} CUP\n` +
-                    `🧾 <b>Comisión:</b> ${feeCup.toFixed(2)} CUP\n\n` +
+                    `💵 <b>Monto Neto Enviado:</b> ${netCup.toFixed(2)} $CUP\n` +
+                    `🧾 <b>Comisión:</b> ${feeCup.toFixed(2)} $CUP\n\n` +
                     `Adjunto comprobante del SMS de Pagos Móvil.`;
 
                 const channelCaption =
@@ -363,8 +348,7 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
                     `👤 <b>Beneficiario:</b> ${usernameDisplay}\n` +
                     `💳 <b>Método:</b> ${escapeHtml(cupLabel)}\n` +
                     `📌 <b>Destino:</b> <code>${escapeHtml(withdrawal.wallet_address)}</code>\n` +
-                    `🔄 <b>Canje Efectuado:</b> ${canjeTGM} $TGM\n` +
-                    `💵 <b>Neto Pagado:</b> ${netCup.toFixed(2)} CUP (Comisión: ${feeCup.toFixed(2)} CUP)\n` +
+                    `💵 <b>Neto Pagado:</b> ${netCup.toFixed(2)} $CUP (Comisión: ${feeCup.toFixed(2)} $CUP)\n` +
                     `⚡ <b>Estado:</b> Procesado`;
 
                 await sendPhotoBase64(
@@ -400,13 +384,12 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
                     `🌐 <b>LIQUIDACIÓN VERIFICADA EXITOSAMENTE</b>\n\n` +
                     `👤 <b>Beneficiario:</b> ${usernameDisplay}\n` +
                     `💸 <b>Monto Depositado:</b> ${amountDisplay}\n` +
-                    `🔄 <b>Canje Efectuado:</b> ${canjeTGM} $TGM\n` +
                     `🛡️ <b>Protocolo:</b> Toncoin (TON)\n` +
                     `⚡ <b>Estado:</b> Procesado\n\n` +
                     `🔹 <b>TXID (Contrato Inteligente):</b>\n<a href="https://tonscan.org/tx/${safeTxid}">${escapeHtml(realTxid)}</a>\n\n` +
                     `🔥 ¡Operaciones procesadas con total transparencia!`;
 
-                const keyboard = { inline_keyboard: [[{ text: '💰 ¡QUIERO INICIAR AHORA!', url: 'https://t.me/TeleGemAds_bot/app' }]] };
+                const keyboard = { inline_keyboard: [[{ text: '⚡ ¡QUIERO INICIAR AHORA!', url: 'https://t.me/KubaHubBot/app' }]] };
 
                 const tgReq = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
                     method: 'POST',
@@ -492,13 +475,21 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
                     master_wallet_gram: '',
                     master_wallet_usdt_bep20: '',
                     min_withdrawal: 0.50,
+                    min_withdraw_cup: 500,
+                    min_deposit_usdt: 5,
                     cup_rate: DEFAULT_CUP_RATE,
                     ref_percent: 20,
                     ref_bonus_gemas: 5,
                     mandatory_channel_1: '',
                     mandatory_channel_2: '',
                     payment_channel_id: '',
-                    ...(data || {})
+                    withdrawals_enabled: true,
+                    deposits_enabled: true,
+                    tasks_enabled: true,
+                    ...(data || {}),
+                    withdrawals_enabled: data?.withdrawals_enabled !== false,
+                    deposits_enabled: data?.deposits_enabled !== false,
+                    tasks_enabled: data?.tasks_enabled !== false
                 }
             }
         };
@@ -512,13 +503,15 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
         const cupR = Number(cfg.cup_rate ?? DEFAULT_CUP_RATE);
         const refP = Number(cfg.ref_percent);
         const refB = Number(cfg.ref_bonus_gemas);
+        const minCup = cfg.min_withdraw_cup !== undefined ? Number(cfg.min_withdraw_cup) : undefined;
+        const minDep = cfg.min_deposit_usdt !== undefined ? Number(cfg.min_deposit_usdt) : undefined;
 
         if (!Number.isFinite(minW) || minW <= 0) return { status: 400, body: { success: false, error: 'Mínimo de retiro inválido.' } };
         if (!Number.isFinite(cupR) || cupR <= 0) return { status: 400, body: { success: false, error: 'Tasa CUP inválida.' } };
         if (!Number.isFinite(refP) || refP < 0 || refP > 100) return { status: 400, body: { success: false, error: '% de referido debe estar entre 0 y 100.' } };
         if (!Number.isFinite(refB) || refB < 0) return { status: 400, body: { success: false, error: 'Bono de referido inválido.' } };
 
-        const { error } = await supabase.from('system_settings').upsert({
+        const basePayload = {
             id: 1,
             master_wallet_gram: String(cfg.master_wallet_gram || '').trim(),
             master_wallet_usdt_bep20: String(cfg.master_wallet_usdt_bep20 || '').trim(),
@@ -529,7 +522,29 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
             mandatory_channel_1: String(cfg.mandatory_channel_1 || '').trim(),
             mandatory_channel_2: String(cfg.mandatory_channel_2 || '').trim(),
             payment_channel_id: String(cfg.payment_channel_id || '').trim()
-        });
+        };
+
+        const fullPayload = {
+            ...basePayload,
+            ...(minCup !== undefined && Number.isFinite(minCup) ? { min_withdraw_cup: minCup } : {}),
+            ...(minDep !== undefined && Number.isFinite(minDep) ? { min_deposit_usdt: minDep } : {}),
+            withdrawals_enabled: cfg.withdrawals_enabled !== false,
+            deposits_enabled: cfg.deposits_enabled !== false,
+            tasks_enabled: cfg.tasks_enabled !== false
+        };
+
+        let { error } = await supabase.from('system_settings').upsert(fullPayload);
+        if (error && /column/i.test(error.message || '')) {
+            const fallbackPayload = {
+                ...basePayload,
+                withdrawals_enabled: cfg.withdrawals_enabled !== false,
+                deposits_enabled: cfg.deposits_enabled !== false,
+                tasks_enabled: cfg.tasks_enabled !== false
+            };
+            const retry = await supabase.from('system_settings').upsert(fallbackPayload);
+            error = retry.error;
+        }
+
         if (error) return { status: 400, body: { success: false, error: `Fallo al guardar en BD: ${error.message}` } };
         return { status: 200, body: { success: true } };
     }
