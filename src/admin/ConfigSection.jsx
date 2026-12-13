@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { ui, Icons } from './adminStyles';
+import { ui, Icons, kubaBorder, kubaGrad } from './adminStyles.jsx';
 
 export default function ConfigSection({ apiHeaders }) {
   const [sysConfig, setSysConfig] = useState({
@@ -14,7 +14,10 @@ export default function ConfigSection({ apiHeaders }) {
     ref_bonus_gemas: 0,
     mandatory_channel_1: '',
     mandatory_channel_2: '',
-    payment_channel_id: ''
+    payment_channel_id: '',
+    withdrawals_enabled: true,
+    deposits_enabled: true,
+    tasks_enabled: true
   });
 
   const [minWithdrawalCupInput, setMinWithdrawalCupInput] = useState('500');
@@ -33,7 +36,13 @@ export default function ConfigSection({ apiHeaders }) {
       });
       const data = await res.json();
       if (data.success && data.config) {
-        setSysConfig((prev) => ({ ...prev, ...data.config }));
+        setSysConfig((prev) => ({
+          ...prev,
+          ...data.config,
+          withdrawals_enabled: data.config.withdrawals_enabled !== false,
+          deposits_enabled: data.config.deposits_enabled !== false,
+          tasks_enabled: data.config.tasks_enabled !== false
+        }));
         const rate = Number(data.config.cup_rate || 300);
         setCupRateInput(String(rate));
         const minCup =
@@ -51,6 +60,10 @@ export default function ConfigSection({ apiHeaders }) {
   useEffect(() => {
     loadSysConfig();
   }, []);
+
+  const toggleFlag = (key) => {
+    setSysConfig((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const handleSaveConfig = async () => {
     const minCupNum = Number(minWithdrawalCupInput);
@@ -83,7 +96,10 @@ export default function ConfigSection({ apiHeaders }) {
             min_deposit_usdt: minDepNum,
             cup_rate: rateNum,
             ref_percent: Number(refPercent || 0),
-            ref_bonus_gemas: Number(refBonusCup || 0)
+            ref_bonus_gemas: Number(refBonusCup || 0),
+            withdrawals_enabled: Boolean(sysConfig.withdrawals_enabled),
+            deposits_enabled: Boolean(sysConfig.deposits_enabled),
+            tasks_enabled: Boolean(sysConfig.tasks_enabled)
           }
         })
       });
@@ -109,11 +125,71 @@ export default function ConfigSection({ apiHeaders }) {
     }
   };
 
+  const renderSwitchRow = (label, desc, enabled, onToggle) => (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: '10px 12px',
+        borderRadius: '12px',
+        background: '#0D1520',
+        border: kubaBorder,
+        marginBottom: '8px'
+      }}
+    >
+      <div style={{ paddingRight: '10px' }}>
+        <div style={{ fontSize: '12px', fontWeight: '800', color: '#F1F5F9' }}>{label}</div>
+        <div style={{ fontSize: '10px', color: '#94A3B8', marginTop: '2px' }}>{desc}</div>
+      </div>
+      <button
+        type="button"
+        onClick={onToggle}
+        style={{
+          minWidth: '64px',
+          padding: '7px 10px',
+          borderRadius: '10px',
+          border: enabled ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid rgba(248, 113, 113, 0.45)',
+          background: enabled ? kubaGrad : '#090F17',
+          color: enabled ? '#070C12' : '#F87171',
+          fontWeight: '900',
+          fontSize: '10px',
+          cursor: 'pointer',
+          textTransform: 'uppercase'
+        }}
+      >
+        {enabled ? 'ON' : 'OFF'}
+      </button>
+    </div>
+  );
+
   return (
     <div style={ui.card}>
       <h3 style={{ margin: '0 0 14px 0', fontSize: '15px', fontWeight: '800', color: '#F1F5F9', display: 'flex', alignItems: 'center', gap: '6px' }}>
         {Icons.wallet} Configuración del Sistema
       </h3>
+
+      <div style={ui.subBox}>
+        <span style={ui.label}>Mantenimiento de Módulos</span>
+        {renderSwitchRow(
+          'Retiros ($CUP / Cripto)',
+          sysConfig.withdrawals_enabled ? 'Activos para usuarios' : 'En mantenimiento (desactivados)',
+          Boolean(sysConfig.withdrawals_enabled),
+          () => toggleFlag('withdrawals_enabled')
+        )}
+        {renderSwitchRow(
+          'Depósitos (Bóveda)',
+          sysConfig.deposits_enabled ? 'Activos para usuarios' : 'En mantenimiento (desactivados)',
+          Boolean(sysConfig.deposits_enabled),
+          () => toggleFlag('deposits_enabled')
+        )}
+        {renderSwitchRow(
+          'Nuevas Misiones',
+          sysConfig.tasks_enabled ? 'Activas para crear/lanzar' : 'En mantenimiento (desactivadas)',
+          Boolean(sysConfig.tasks_enabled),
+          () => toggleFlag('tasks_enabled')
+        )}
+      </div>
 
       <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
         <div style={{ flex: 1 }}>
