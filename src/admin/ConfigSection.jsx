@@ -61,8 +61,60 @@ export default function ConfigSection({ apiHeaders }) {
     loadSysConfig();
   }, []);
 
-  const toggleFlag = (key) => {
-    setSysConfig((prev) => ({ ...prev, [key]: !prev[key] }));
+  const buildConfigPayload = (baseConfig) => {
+    const rateNum = Number(cupRateInput || baseConfig.cup_rate || 300);
+    const minCupNum = Number(minWithdrawalCupInput || baseConfig.min_withdraw_cup || 500);
+    const minDepNum = Number(minDepositUsdtInput || baseConfig.min_deposit_usdt || 5);
+    const usdtMin = rateNum > 0 ? Number((minCupNum / rateNum).toFixed(6)) : Number(baseConfig.min_withdrawal ?? 1.67);
+
+    return {
+      ...baseConfig,
+      min_withdrawal: usdtMin,
+      min_withdraw_cup: minCupNum,
+      min_deposit_usdt: minDepNum,
+      cup_rate: rateNum,
+      ref_percent: Number(refPercent || 0),
+      ref_bonus_gemas: Number(refBonusCup || 0),
+      withdrawals_enabled: Boolean(baseConfig.withdrawals_enabled),
+      deposits_enabled: Boolean(baseConfig.deposits_enabled),
+      tasks_enabled: Boolean(baseConfig.tasks_enabled)
+    };
+  };
+
+  const toggleFlag = async (key) => {
+    const nextValue = !Boolean(sysConfig[key]);
+    const updatedConfig = { ...sysConfig, [key]: nextValue };
+    setSysConfig(updatedConfig);
+
+    const tid = toast.loading('Guardando estado en Supabase...');
+    try {
+      const res = await fetch('/api', {
+        method: 'POST',
+        headers: apiHeaders,
+        body: JSON.stringify({
+          action: 'admin-update-config',
+          config: buildConfigPayload(updatedConfig)
+        })
+      });
+
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 120)}`);
+      }
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      toast.success('Estado guardado en Supabase', { id: tid });
+      await loadSysConfig();
+    } catch (err) {
+      setSysConfig((prev) => ({ ...prev, [key]: !nextValue }));
+      toast.error(err?.message || 'No se pudo guardar el cambio', { id: tid, duration: 5000 });
+    }
   };
 
   const handleSaveConfig = async () => {
@@ -80,7 +132,6 @@ export default function ConfigSection({ apiHeaders }) {
       return toast.error('Ingresa una tasa $CUP válida.');
     }
 
-    const usdtMin = Number((minCupNum / rateNum).toFixed(6));
     const tid = toast.loading('Guardando configuración de KubaHub...');
     setSavingConfig(true);
     try {
@@ -89,18 +140,7 @@ export default function ConfigSection({ apiHeaders }) {
         headers: apiHeaders,
         body: JSON.stringify({
           action: 'admin-update-config',
-          config: {
-            ...sysConfig,
-            min_withdrawal: usdtMin,
-            min_withdraw_cup: minCupNum,
-            min_deposit_usdt: minDepNum,
-            cup_rate: rateNum,
-            ref_percent: Number(refPercent || 0),
-            ref_bonus_gemas: Number(refBonusCup || 0),
-            withdrawals_enabled: Boolean(sysConfig.withdrawals_enabled),
-            deposits_enabled: Boolean(sysConfig.deposits_enabled),
-            tasks_enabled: Boolean(sysConfig.tasks_enabled)
-          }
+          config: buildConfigPayload(sysConfig)
         })
       });
 
@@ -117,7 +157,7 @@ export default function ConfigSection({ apiHeaders }) {
       }
 
       toast.success('Configuración de KubaHub actualizada', { id: tid });
-      loadSysConfig();
+      await loadSysConfig();
     } catch (err) {
       toast.error(err?.message || 'Error de sincronización', { id: tid, duration: 5000 });
     } finally {
