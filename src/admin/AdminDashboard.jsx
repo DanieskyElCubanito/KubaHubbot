@@ -15,14 +15,20 @@ const shieldIcon = (
 );
 
 const wrapperStyle = {
-  minHeight: '100vh',
+  minHeight: '100dvh',
+  width: '100%',
   background: '#070C12',
   color: '#F1F5F9',
-  padding: '16px 14px 40px 14px',
+  padding: '16px 14px 64px 14px',
   boxSizing: 'border-box',
   maxWidth: '540px',
-  margin: '0 auto'
+  margin: '0 auto',
+  overflowY: 'auto',
+  overflowX: 'hidden',
+  touchAction: 'pan-y',
+  WebkitOverflowScrolling: 'touch'
 };
+
 
 const statCardStyle = {
   flex: 1,
