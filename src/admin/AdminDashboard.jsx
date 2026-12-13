@@ -19,16 +19,12 @@ const wrapperStyle = {
   width: '100%',
   background: '#070C12',
   color: '#F1F5F9',
-  padding: '16px 14px 64px 14px',
+  padding: '16px 14px 80px 14px',
   boxSizing: 'border-box',
   maxWidth: '540px',
   margin: '0 auto',
-  overflowY: 'auto',
-  overflowX: 'hidden',
-  touchAction: 'pan-y',
-  WebkitOverflowScrolling: 'touch'
+  touchAction: 'pan-y'
 };
-
 
 const statCardStyle = {
   flex: 1,
@@ -94,8 +90,26 @@ export default function AdminDashboard({ onExitAdmin }) {
       WebApp.ready();
       WebApp.expand();
     } catch {}
+
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevHtmlHeight = document.documentElement.style.height;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyHeight = document.body.style.height;
+
+    document.documentElement.style.overflow = 'auto';
+    document.documentElement.style.height = 'auto';
+    document.body.style.overflow = 'auto';
+    document.body.style.height = 'auto';
+
     loadStats();
     loadRate();
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.documentElement.style.height = prevHtmlHeight;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.height = prevBodyHeight;
+    };
   }, []);
 
   const navBtnStyle = (active) => ({
