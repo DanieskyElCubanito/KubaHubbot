@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { ui, Icons, kubaBorder, kubaGrad } from './adminStyles.jsx';
 
+const DEFAULT_STREAK_REWARDS = [50, 75, 100, 150, 200, 300, 500];
+
 export default function ConfigSection({ apiHeaders }) {
   const [sysConfig, setSysConfig] = useState({
     master_wallet_gram: '',
@@ -17,7 +19,8 @@ export default function ConfigSection({ apiHeaders }) {
     payment_channel_id: '',
     withdrawals_enabled: true,
     deposits_enabled: true,
-    tasks_enabled: true
+    tasks_enabled: true,
+    streak_rewards: DEFAULT_STREAK_REWARDS
   });
 
   const [minWithdrawalCupInput, setMinWithdrawalCupInput] = useState('500');
@@ -25,6 +28,7 @@ export default function ConfigSection({ apiHeaders }) {
   const [cupRateInput, setCupRateInput] = useState('300');
   const [refPercent, setRefPercent] = useState('20');
   const [refBonusCup, setRefBonusCup] = useState('0');
+  const [streakRewards, setStreakRewards] = useState(DEFAULT_STREAK_REWARDS.map(String));
   const [savingConfig, setSavingConfig] = useState(false);
 
   const loadSysConfig = async () => {
@@ -36,13 +40,20 @@ export default function ConfigSection({ apiHeaders }) {
       });
       const data = await res.json();
       if (data.success && data.config) {
+        const loadedStreak = Array.isArray(data.config.streak_rewards) && data.config.streak_rewards.length > 0
+          ? data.config.streak_rewards
+          : DEFAULT_STREAK_REWARDS;
+
         setSysConfig((prev) => ({
           ...prev,
           ...data.config,
           withdrawals_enabled: data.config.withdrawals_enabled !== false,
           deposits_enabled: data.config.deposits_enabled !== false,
-          tasks_enabled: data.config.tasks_enabled !== false
+          tasks_enabled: data.config.tasks_enabled !== false,
+          streak_rewards: loadedStreak
         }));
+        setStreakRewards(loadedStreak.map((n) => String(n)));
+
         const rate = Number(data.config.cup_rate || 300);
         setCupRateInput(String(rate));
         const minCup =
@@ -61,11 +72,28 @@ export default function ConfigSection({ apiHeaders }) {
     loadSysConfig();
   }, []);
 
-  const buildConfigPayload = (baseConfig) => {
+  const handleStreakDayChange = (index, value) => {
+    setStreakRewards((prev) => prev.map((item, idx) => (idx === index ? value : item)));
+  };
+
+  const handleAddStreakDay = () => {
+    setStreakRewards((prev) => {
+      if (prev.length >= 30) return prev;
+      const lastNum = Number(prev[prev.length - 1] || 100);
+      return [...prev, String(Number.isFinite(lastNum) ? lastNum + 50 : 100)];
+    });
+  };
+
+  const handleRemoveStreakDay = () => {
+    setStreakRewards((prev) => (prev.length <= 1 ? prev : prev.slice(0, -1)));
+  };
+
+  const buildConfigPayload = (baseConfig, overrideStreak = null) => {
     const rateNum = Number(cupRateInput || baseConfig.cup_rate || 300);
     const minCupNum = Number(minWithdrawalCupInput || baseConfig.min_withdraw_cup || 500);
     const minDepNum = Number(minDepositUsdtInput || baseConfig.min_deposit_usdt || 5);
     const usdtMin = rateNum > 0 ? Number((minCupNum / rateNum).toFixed(6)) : Number(baseConfig.min_withdrawal ?? 1.67);
+    const parsedStreak = (overrideStreak ?? streakRewards).map((v) => Number(v));
 
     return {
       ...baseConfig,
@@ -77,7 +105,8 @@ export default function ConfigSection({ apiHeaders }) {
       ref_bonus_gemas: Number(refBonusCup || 0),
       withdrawals_enabled: Boolean(baseConfig.withdrawals_enabled),
       deposits_enabled: Boolean(baseConfig.deposits_enabled),
-      tasks_enabled: Boolean(baseConfig.tasks_enabled)
+      tasks_enabled: Boolean(baseConfig.tasks_enabled),
+      streak_rewards: parsedStreak
     };
   };
 
@@ -121,6 +150,7 @@ export default function ConfigSection({ apiHeaders }) {
     const minCupNum = Number(minWithdrawalCupInput);
     const minDepNum = Number(minDepositUsdtInput);
     const rateNum = Number(cupRateInput);
+    const parsedStreak = streakRewards.map((v) => Number(v));
 
     if (!Number.isFinite(minCupNum) || minCupNum <= 0) {
       return toast.error('Ingresa un mínimo de retiro válido en $CUP.');
@@ -131,6 +161,9 @@ export default function ConfigSection({ apiHeaders }) {
     if (!Number.isFinite(rateNum) || rateNum <= 0) {
       return toast.error('Ingresa una tasa $CUP válida.');
     }
+    if (parsedStreak.length === 0 || parsedStreak.some((n) => !Number.isFinite(n) || n < 0)) {
+      return toast.error('Revisa los montos de la racha: deben ser números válidos iguales o mayores a 0.');
+    }
 
     const tid = toast.loading('Guardando configuración de KubaHub...');
     setSavingConfig(true);
@@ -140,7 +173,7 @@ export default function ConfigSection({ apiHeaders }) {
         headers: apiHeaders,
         body: JSON.stringify({
           action: 'admin-update-config',
-          config: buildConfigPayload(sysConfig)
+          config: buildConfigPayload(sysConfig, parsedStreak)
         })
       });
 
@@ -229,6 +262,47 @@ export default function ConfigSection({ apiHeaders }) {
           Boolean(sysConfig.tasks_enabled),
           () => toggleFlag('tasks_enabled')
         )}
+      </div>
+
+      <div style={ui.subBox}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+          <span style={{ ...ui.label, marginBottom: 0 }}>Recompensas de Racha ($CUP)</span>
+          <span style={{ fontSize: '10px', color: '#38BDF8', fontWeight: '800' }}>{streakRewards.length} DÍAS</span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px', marginBottom: '10px' }}>
+          {streakRewards.map((val, idx) => (
+            <div key={idx} style={{ background: '#0D1520', border: kubaBorder, borderRadius: '10px', padding: '8px' }}>
+              <span style={{ ...ui.label, marginBottom: '4px' }}>DÍA {idx + 1} ($CUP)</span>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                style={{ ...ui.input, marginBottom: 0, textAlign: 'center', padding: '8px' }}
+                value={val}
+                onChange={(e) => handleStreakDayChange(idx, e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={handleAddStreakDay}
+            style={{ ...ui.btnDark, flex: 1, padding: '8px 10px', fontSize: '10px', color: '#38BDF8' }}
+          >
+            + Añadir Día
+          </button>
+          <button
+            type="button"
+            onClick={handleRemoveStreakDay}
+            disabled={streakRewards.length <= 1}
+            style={{ ...ui.btnDark, flex: 1, padding: '8px 10px', fontSize: '10px', color: '#94A3B8' }}
+          >
+            - Quitar Día
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
