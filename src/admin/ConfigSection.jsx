@@ -31,7 +31,7 @@ export default function ConfigSection({ apiHeaders }) {
   const [streakRewards, setStreakRewards] = useState(DEFAULT_STREAK_REWARDS.map(String));
   const [savingConfig, setSavingConfig] = useState(false);
 
-  const loadSysConfig = async () => {
+  const loadSysConfig = async (syncStreakInputs = true) => {
     try {
       const res = await fetch('/api', {
         method: 'POST',
@@ -52,7 +52,10 @@ export default function ConfigSection({ apiHeaders }) {
           tasks_enabled: data.config.tasks_enabled !== false,
           streak_rewards: loadedStreak
         }));
-        setStreakRewards(loadedStreak.map((n) => String(n)));
+
+        if (syncStreakInputs) {
+          setStreakRewards(loadedStreak.map((n) => String(n)));
+        }
 
         const rate = Number(data.config.cup_rate || 300);
         setCupRateInput(String(rate));
@@ -69,7 +72,7 @@ export default function ConfigSection({ apiHeaders }) {
   };
 
   useEffect(() => {
-    loadSysConfig();
+    loadSysConfig(true);
   }, []);
 
   const handleStreakDayChange = (index, value) => {
@@ -139,7 +142,7 @@ export default function ConfigSection({ apiHeaders }) {
       }
 
       toast.success('Estado guardado en Supabase', { id: tid });
-      await loadSysConfig();
+      await loadSysConfig(false);
     } catch (err) {
       setSysConfig((prev) => ({ ...prev, [key]: !nextValue }));
       toast.error(err?.message || 'No se pudo guardar el cambio', { id: tid, duration: 5000 });
@@ -190,7 +193,7 @@ export default function ConfigSection({ apiHeaders }) {
       }
 
       toast.success('Configuración de KubaHub actualizada', { id: tid });
-      await loadSysConfig();
+      await loadSysConfig(true);
     } catch (err) {
       toast.error(err?.message || 'Error de sincronización', { id: tid, duration: 5000 });
     } finally {
