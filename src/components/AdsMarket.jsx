@@ -3,6 +3,27 @@ import toast from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 import { TaskIcons } from './AdsStyles';
 
+const DEFAULT_STREAK_REWARDS = [50, 75, 100, 150, 200, 300, 500];
+
+const parseStreakList = (raw) => {
+  let list = raw;
+  if (typeof raw === 'string') {
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      list = null;
+    }
+  }
+  if (!Array.isArray(list) || list.length === 0) {
+    return [...DEFAULT_STREAK_REWARDS];
+  }
+  const cleaned = list
+    .map((v) => Number(v))
+    .filter((n) => Number.isFinite(n) && n >= 0);
+
+  return cleaned.length > 0 ? cleaned : [...DEFAULT_STREAK_REWARDS];
+};
+
 const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
 const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
 const hubCard = 'linear-gradient(145deg, #0D1520 0%, #132030 100%)';
@@ -113,14 +134,21 @@ export default function AdsMarket({ props }) {
   const localClaimed = todayKey ? localStorage.getItem(todayKey) === 'true' : false;
   const gigaClaimed = taskStatus['gigapub_daily'] === 'completed' || localClaimed;
 
-  const rawStreak = Number(userData?.streak_day ?? userData?.streak_count ?? 1);
-  const streakCount = Number.isFinite(rawStreak) && rawStreak >= 1 ? Math.min(7, Math.floor(rawStreak)) : 1;
+  const streakRewards = parseStreakList(appConfig?.streak_rewards ?? userData?.streak_rewards);
+  const maxStreakDays = streakRewards.length;
 
+  const rawStreak = Number(userData?.streak_day ?? userData?.streak_count ?? 1);
+  const streakCount =
+    Number.isFinite(rawStreak) && rawStreak >= 1
+      ? Math.min(maxStreakDays, Math.floor(rawStreak))
+      : 1;
+
+  const configuredDayCup = Number(streakRewards[streakCount - 1] ?? streakRewards[maxStreakDays - 1] ?? 0);
   const serverRewardCup = Number(userData?.streak_reward_cup ?? userData?.daily_reward_cup);
   const streakRewardCup =
     Number.isFinite(serverRewardCup) && serverRewardCup > 0
       ? Number(serverRewardCup.toFixed(2))
-      : Number((streakCount * cupRate).toFixed(2));
+      : Number(configuredDayCup.toFixed(2));
 
   const displayName =
     userData?.username && userData.username !== 'Usuario'
@@ -378,50 +406,56 @@ export default function AdsMarket({ props }) {
         </button>
       </div>
 
-      {/* Recompensa Diaria (1 a 7) */}
+      {/* Recompensa Diaria */}
       <div style={cardPanel}>
         <div style={{ textAlign: 'center', fontSize: '15px', fontWeight: '700', color: '#F1F5F9', marginBottom: '14px' }}>
           {t?.('ads_daily_reward_title') || 'Recompensa Diaria'}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', marginBottom: '16px' }}>
-          {[1, 2, 3, 4, 5, 6, 7].map((day, idx) => {
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', overflowX: 'auto', paddingBottom: '4px', marginBottom: '14px' }}>
+          {streakRewards.map((dayCup, idx) => {
+            const day = idx + 1;
             const isPast = day < streakCount;
             const isCurrent = day === streakCount;
             const done = isPast || (isCurrent && gigaClaimed);
 
             return (
               <React.Fragment key={day}>
-                <div
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '700',
-                    color: done ? '#38BDF8' : isCurrent ? '#F1F5F9' : '#94A3B8',
-                    background: isCurrent && !gigaClaimed
-                      ? 'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, #090F17 78%)'
-                      : '#090F17',
-                    border: isCurrent && !gigaClaimed
-                      ? '1.5px solid rgba(56, 189, 248, 0.75)'
-                      : kubaBorder,
-                    boxShadow: isCurrent && !gigaClaimed ? '0 0 12px rgba(56, 189, 248, 0.28)' : 'none',
-                    flexShrink: 0
-                  }}
-                >
-                  {done ? SvgIcon.check : day}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                  <div
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '13px',
+                      fontWeight: '700',
+                      color: done ? '#38BDF8' : isCurrent ? '#F1F5F9' : '#94A3B8',
+                      background: isCurrent && !gigaClaimed
+                        ? 'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, #090F17 78%)'
+                        : '#090F17',
+                      border: isCurrent && !gigaClaimed
+                        ? '1.5px solid rgba(56, 189, 248, 0.75)'
+                        : kubaBorder,
+                      boxShadow: isCurrent && !gigaClaimed ? '0 0 12px rgba(56, 189, 248, 0.28)' : 'none'
+                    }}
+                  >
+                    {done ? SvgIcon.check : day}
+                  </div>
+                  <span style={{ fontSize: '9px', fontWeight: '800', color: isCurrent ? '#38BDF8' : '#94A3B8' }}>
+                    +{dayCup}
+                  </span>
                 </div>
-                {idx < 6 && (
+                {idx < streakRewards.length - 1 && (
                   <div
                     style={{
                       flex: 1,
                       height: '1px',
                       background: 'rgba(56, 189, 248, 0.24)',
-                      minWidth: '4px'
+                      minWidth: '4px',
+                      marginBottom: '14px'
                     }}
                   />
                 )}
