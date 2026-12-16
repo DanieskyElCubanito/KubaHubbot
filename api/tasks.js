@@ -1,6 +1,9 @@
 import { supabase } from '../utils/supabase.js';
 import { extractTelegramUsername, checkMembership, checkAdminStatusDetailed, ADMIN_IDS } from '../utils/telegram.js';
 
+const DEFAULT_STREAK_REWARDS = [50, 75, 100, 150, 200, 300, 500];
+const DEFAULT_CUP_RATE = 300;
+
 const isAdminCaller = (uid) => ADMIN_IDS.includes(String(uid));
 
 const toPositive = (v) => {
@@ -10,12 +13,31 @@ const toPositive = (v) => {
 
 const round4 = (n) => Number(Number(n).toFixed(4));
 
+const parseStreakRewards = (raw) => {
+  let list = raw;
+  if (typeof raw === 'string') {
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      list = null;
+    }
+  }
+  if (!Array.isArray(list) || list.length === 0) {
+    return [...DEFAULT_STREAK_REWARDS];
+  }
+  const cleaned = list
+    .map((v) => Number(v))
+    .filter((n) => Number.isFinite(n) && n >= 0);
+
+  return cleaned.length > 0 ? cleaned : [...DEFAULT_STREAK_REWARDS];
+};
+
 const AD_DAILY_GOAL = 5;
 const AD_TITLE = '📺 Anuncio Visto';
 const AD_DESC = 'Visualización para retiro [AdView] | sin recompensa';
 
 const CHECKED_TYPES = ['group', 'channel', 'partner'];
-const MIN_REFERRAL_USD = 0.05; // 50 $TGM = 0.05 USD (1 USD = 1,000 $TGM)
+const MIN_REFERRAL_USD = 0.05;
 
 const startOfTodayUTC = () => {
   const d = new Date();
@@ -49,9 +71,6 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
       .eq('id', String(workerUserId))
       .maybeSingle();
 
-    // Validación estricta de referido válido:
-    // 1) Tiene invitador, es humano y no está baneado
-    // 2) Ha acumulado al menos 50 $TGM (0.05 USD) en total_earnings
     if (!worker?.referred_by || worker.is_human === false || worker.is_banned === true) return;
 
     const workerTotalUsdt = Number(worker.total_earnings || 0);
@@ -74,7 +93,6 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
     const commissionUsdt = refPercent > 0 ? round4(rewardNum * (refPercent / 100)) : 0;
     const prevWorkerTotalUsdt = Math.max(0, workerTotalUsdt - rewardNum);
 
-    // Bono único al cruzar el umbral de 50 $TGM (0.05 USD)
     const crossedThreshold = prevWorkerTotalUsdt < MIN_REFERRAL_USD && workerTotalUsdt >= MIN_REFERRAL_USD;
     const bonusUsdt = crossedThreshold && refBonusTgm > 0 ? round4(refBonusTgm / 1000) : 0;
 
@@ -106,7 +124,7 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
         await supabase.from('history_logs').insert([{
           user_id: sponsorId,
           title: '🤝 Comisión de Afiliado',
-          description: `Comisión (${refPercent}%)${bonusUsdt > 0 ? ` + Bono ${refBonusTgm} $TGM` : ''} por referido válido ID ${workerUserId}`,
+          description: `Comisión (${refPercent}%)${bonusUsdt > 0 ? ` + Bono ${refBonusTgm} $CUP` : ''} por referido válido ID ${workerUserId}`,
           amount: totalSponsorCredit
         }]);
         return;
@@ -134,6 +152,16 @@ export async function handleTaskActions(action, targetId, reqBody) {
             };
         });
 
+        const { data: sysRow } = await supabase
+            .from('system_settings')
+            .select('streak_rewards, cup_rate')
+            .eq('id', 1)
+            .maybeSingle();
+
+        const streakRewards = parseStreakRewards(sysRow?.streak_rewards);
+        const maxDays = streakRewards.length;
+        const cupRate = Number(sysRow?.cup_rate || DEFAULT_CUP_RATE);
+
         const todayStr = new Date().toISOString().slice(0, 10);
         const { data: recentLogs } = await supabase
             .from('history_logs')
@@ -141,7 +169,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
             .eq('user_id', targetId)
             .ilike('title', '%Racha%')
             .order('created_at', { ascending: false })
-            .limit(14);
+            .limit(Math.max(14, maxDays * 2));
 
         const claimedDays = new Set((recentLogs || []).map(r => String(r.created_at || '').slice(0, 10)));
         const gigaPubClaimed = claimedDays.has(todayStr);
@@ -151,7 +179,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
         if (!gigaPubClaimed) {
             cursor.setUTCDate(cursor.getUTCDate() - 1);
         }
-        while (streakCount < 7) {
+        while (streakCount < maxDays) {
             const key = cursor.toISOString().slice(0, 10);
             if (claimedDays.has(key)) {
                 streakCount += 1;
@@ -162,9 +190,10 @@ export async function handleTaskActions(action, targetId, reqBody) {
         }
 
         const activeDay = gigaPubClaimed
-            ? Math.max(1, Math.min(7, streakCount || 1))
-            : Math.min(7, (streakCount || 0) + 1);
-        const streakRewardTgm = activeDay;
+            ? Math.max(1, Math.min(maxDays, streakCount || 1))
+            : Math.min(maxDays, (streakCount || 0) + 1);
+        const streakRewardCup = Number(streakRewards[activeDay - 1] ?? streakRewards[maxDays - 1] ?? 0);
+        const streakRewardUsdt = cupRate > 0 ? round4(streakRewardCup / cupRate) : 0;
 
         return {
             status: 200,
@@ -174,7 +203,11 @@ export async function handleTaskActions(action, targetId, reqBody) {
                 gigaPubClaimed,
                 streakCount: activeDay,
                 streakDay: activeDay,
-                streakRewardTgm
+                streakMaxDays: maxDays,
+                streakRewards,
+                streakRewardCup,
+                streakRewardUsdt,
+                streakRewardTgm: streakRewardCup
             }
         };
     }
@@ -242,7 +275,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
       if (error) {
         const back = await moveVault(targetId, debit.newBalance, totalCost);
         if (!back.ok) return { status: 500, body: { success: false, error: 'Fallo BD. No se pudo devolver el cobro a tu bóveda: avisa al soporte.' } };
-        return { status: 400, body: { success: false, error: `Fallo BD.` } };
+        return { status: 400, body: { success: false, error: 'Fallo BD.' } };
       }
       return { status: 200, body: { success: true, task: newTask, deposit_balance: debit.newBalance } };
     }
@@ -360,7 +393,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
       }
 
       if (netCost !== 0) {
-        await supabase.from('history_logs').insert([{ user_id: task.creator_id, title: netCost > 0 ? '🔋 Ajuste de Campaña' : '💰 Reembolso', description: `Edición táctica de la misión`, amount: -netCost }]);
+        await supabase.from('history_logs').insert([{ user_id: task.creator_id, title: netCost > 0 ? '🔋 Ajuste de Campaña' : '💰 Reembolso', description: 'Edición táctica de la misión', amount: -netCost }]);
       }
 
       return { status: 200, body: { success: true } };
