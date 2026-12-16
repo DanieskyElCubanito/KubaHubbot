@@ -1,27 +1,27 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 import { TaskIcons } from './AdsStyles';
 
 const DEFAULT_STREAK_REWARDS = [50, 75, 100, 150, 200, 300, 500];
+const STREAK_CACHE_KEY = 'kubahub_streak_rewards_cache';
 
 const parseStreakList = (raw) => {
+  if (!raw) return null;
   let list = raw;
   if (typeof raw === 'string') {
     try {
       list = JSON.parse(raw);
     } catch {
-      list = null;
+      return null;
     }
   }
-  if (!Array.isArray(list) || list.length === 0) {
-    return [...DEFAULT_STREAK_REWARDS];
-  }
+  if (!Array.isArray(list) || list.length === 0) return null;
   const cleaned = list
     .map((v) => Number(v))
     .filter((n) => Number.isFinite(n) && n >= 0);
 
-  return cleaned.length > 0 ? cleaned : [...DEFAULT_STREAK_REWARDS];
+  return cleaned.length > 0 ? cleaned : null;
 };
 
 const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
@@ -83,6 +83,7 @@ export default function AdsMarket({ props }) {
     tasks,
     userData,
     appConfig,
+    streakRewards: propStreakRewards,
     taskStatus,
     verifyInputs,
     setVerifyInputs,
@@ -134,7 +135,28 @@ export default function AdsMarket({ props }) {
   const localClaimed = todayKey ? localStorage.getItem(todayKey) === 'true' : false;
   const gigaClaimed = taskStatus['gigapub_daily'] === 'completed' || localClaimed;
 
-  const streakRewards = parseStreakList(appConfig?.streak_rewards ?? userData?.streak_rewards);
+  const directStreak =
+    parseStreakList(appConfig?.streak_rewards) ||
+    parseStreakList(propStreakRewards) ||
+    parseStreakList(userData?.streak_rewards);
+
+  useEffect(() => {
+    if (directStreak) {
+      try {
+        localStorage.setItem(STREAK_CACHE_KEY, JSON.stringify(directStreak));
+      } catch {}
+    }
+  }, [directStreak]);
+
+  const cachedStreak = (() => {
+    try {
+      return parseStreakList(localStorage.getItem(STREAK_CACHE_KEY));
+    } catch {
+      return null;
+    }
+  })();
+
+  const streakRewards = directStreak || cachedStreak || [...DEFAULT_STREAK_REWARDS];
   const maxStreakDays = streakRewards.length;
 
   const rawStreak = Number(userData?.streak_day ?? userData?.streak_count ?? 1);
