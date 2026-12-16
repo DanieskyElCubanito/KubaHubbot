@@ -35,12 +35,15 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
     if (!uid) return { status: 401, body: { success: false, error: 'Identidad de usuario inválida.' } };
 
     if (action === 'verify' || action === 'verify-channels') {
-        // 1. Verificación de Canales Obligatorios (Gatekeeper)
+        // 1. Verificación de Canales Obligatorios y Configuración de Racha
         const { data: config } = await supabase
             .from('system_settings')
-            .select('mandatory_channel_1, mandatory_channel_2')
+            .select('mandatory_channel_1, mandatory_channel_2, streak_rewards, cup_rate')
             .eq('id', 1)
             .maybeSingle();
+
+        const streakRewards = parseStreakRewards(config?.streak_rewards);
+        const cupRate = Number(config?.cup_rate || DEFAULT_CUP_RATE);
 
         let c1_joined = true;
         let c2_joined = true;
@@ -187,7 +190,11 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
                 success: true,
                 user: dbUser,
                 stats: { n1: refCount || 0, c1: String(dbUser.referral_earnings || 0) },
-                mandatory: { c1_url, c2_url, c1_joined, c2_joined, all_joined: c1_joined && c2_joined }
+                mandatory: { c1_url, c2_url, c1_joined, c2_joined, all_joined: c1_joined && c2_joined },
+                config: {
+                    cup_rate: cupRate,
+                    streak_rewards: streakRewards
+                }
             }
         };
     }
