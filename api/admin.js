@@ -3,8 +3,28 @@ import { sendTonAutomated } from '../utils/blockchain.js';
 import { extractTelegramUsername, checkAdminStatusDetailed, ADMIN_IDS, BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
 
 const DEFAULT_CUP_RATE = 1000;
+const DEFAULT_STREAK_REWARDS = [50, 75, 100, 150, 200, 300, 500];
 const round4 = (n) => Number(Number(n).toFixed(4));
 const round2 = (n) => Number(Number(n).toFixed(2));
+
+const parseStreakRewards = (raw) => {
+    let list = raw;
+    if (typeof raw === 'string') {
+        try {
+            list = JSON.parse(raw);
+        } catch {
+            list = null;
+        }
+    }
+    if (!Array.isArray(list) || list.length === 0) {
+        return [...DEFAULT_STREAK_REWARDS];
+    }
+    const cleaned = list
+        .map((v) => Number(v))
+        .filter((n) => Number.isFinite(n) && n >= 0);
+
+    return cleaned.length > 0 ? cleaned : [...DEFAULT_STREAK_REWARDS];
+};
 
 const escapeHtml = (str) => String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -467,6 +487,7 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
     if (action === 'admin-get-config') {
         const { data, error } = await supabase.from('system_settings').select('*').eq('id', 1).maybeSingle();
         if (error) return { status: 500, body: { success: false, error: error.message } };
+        const streakRewards = parseStreakRewards(data?.streak_rewards);
         return {
             status: 200,
             body: {
@@ -486,10 +507,12 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
                     withdrawals_enabled: true,
                     deposits_enabled: true,
                     tasks_enabled: true,
+                    streak_rewards: streakRewards,
                     ...(data || {}),
                     withdrawals_enabled: data?.withdrawals_enabled !== false,
                     deposits_enabled: data?.deposits_enabled !== false,
-                    tasks_enabled: data?.tasks_enabled !== false
+                    tasks_enabled: data?.tasks_enabled !== false,
+                    streak_rewards: streakRewards
                 }
             }
         };
@@ -505,48 +528,37 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
         const refB = Number(cfg.ref_bonus_gemas);
         const minCup = cfg.min_withdraw_cup !== undefined ? Number(cfg.min_withdraw_cup) : undefined;
         const minDep = cfg.min_deposit_usdt !== undefined ? Number(cfg.min_deposit_usdt) : undefined;
+        const streakRewards = parseStreakRewards(cfg.streak_rewards);
 
         if (!Number.isFinite(minW) || minW <= 0) return { status: 400, body: { success: false, error: 'Mínimo de retiro inválido.' } };
         if (!Number.isFinite(cupR) || cupR <= 0) return { status: 400, body: { success: false, error: 'Tasa CUP inválida.' } };
         if (!Number.isFinite(refP) || refP < 0 || refP > 100) return { status: 400, body: { success: false, error: '% de referido debe estar entre 0 y 100.' } };
         if (!Number.isFinite(refB) || refB < 0) return { status: 400, body: { success: false, error: 'Bono de referido inválido.' } };
 
-        const basePayload = {
+        const payload = {
             id: 1,
             master_wallet_gram: String(cfg.master_wallet_gram || '').trim(),
             master_wallet_usdt_bep20: String(cfg.master_wallet_usdt_bep20 || '').trim(),
             min_withdrawal: minW,
+            ...(minCup !== undefined && Number.isFinite(minCup) ? { min_withdraw_cup: minCup } : {}),
+            ...(minDep !== undefined && Number.isFinite(minDep) ? { min_deposit_usdt: minDep } : {}),
             cup_rate: cupR,
             ref_percent: refP,
             ref_bonus_gemas: refB,
             mandatory_channel_1: String(cfg.mandatory_channel_1 || '').trim(),
             mandatory_channel_2: String(cfg.mandatory_channel_2 || '').trim(),
-            payment_channel_id: String(cfg.payment_channel_id || '').trim()
-        };
-
-        const fullPayload = {
-            ...basePayload,
-            ...(minCup !== undefined && Number.isFinite(minCup) ? { min_withdraw_cup: minCup } : {}),
-            ...(minDep !== undefined && Number.isFinite(minDep) ? { min_deposit_usdt: minDep } : {}),
+            payment_channel_id: String(cfg.payment_channel_id || '').trim(),
             withdrawals_enabled: cfg.withdrawals_enabled !== false,
             deposits_enabled: cfg.deposits_enabled !== false,
-            tasks_enabled: cfg.tasks_enabled !== false
+            tasks_enabled: cfg.tasks_enabled !== false,
+            streak_rewards: streakRewards
         };
 
-        let { error } = await supabase.from('system_settings').upsert(fullPayload);
-        if (error && /column/i.test(error.message || '')) {
-            const fallbackPayload = {
-                ...basePayload,
-                withdrawals_enabled: cfg.withdrawals_enabled !== false,
-                deposits_enabled: cfg.deposits_enabled !== false,
-                tasks_enabled: cfg.tasks_enabled !== false
-            };
-            const retry = await supabase.from('system_settings').upsert(fallbackPayload);
-            error = retry.error;
+        const { error } = await supabase.from('system_settings').upsert(payload);
+        if (error) {
+            return { status: 400, body: { success: false, error: `Fallo al guardar en BD: ${error.message}` } };
         }
-
-        if (error) return { status: 400, body: { success: false, error: `Fallo al guardar en BD: ${error.message}` } };
-        return { status: 200, body: { success: true } };
+        return { status: 200, body: { success: true, config: payload } };
     }
 
     if (action === 'admin-create-master-task') {
