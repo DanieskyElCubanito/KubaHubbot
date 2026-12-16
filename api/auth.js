@@ -1,10 +1,33 @@
 import { supabase } from '../utils/supabase.js';
 import { notifyAdmin, checkMembership, extractTelegramUsername, ADMIN_IDS } from '../utils/telegram.js';
 
+const DEFAULT_STREAK_REWARDS = [50, 75, 100, 150, 200, 300, 500];
+const DEFAULT_CUP_RATE = 300;
+const round4 = (n) => Number(Number(n).toFixed(4));
+
 const startOfTodayUTC = () => {
     const d = new Date();
     d.setUTCHours(0, 0, 0, 0);
     return d.toISOString();
+};
+
+const parseStreakRewards = (raw) => {
+    let list = raw;
+    if (typeof raw === 'string') {
+        try {
+            list = JSON.parse(raw);
+        } catch {
+            list = null;
+        }
+    }
+    if (!Array.isArray(list) || list.length === 0) {
+        return [...DEFAULT_STREAK_REWARDS];
+    }
+    const cleaned = list
+        .map((v) => Number(v))
+        .filter((n) => Number.isFinite(n) && n >= 0);
+
+    return cleaned.length > 0 ? cleaned : [...DEFAULT_STREAK_REWARDS];
 };
 
 export async function handleAuthAndUserActions(action, targetId, targetUser, deviceId, clientIp, start_param, turnstileToken) {
@@ -114,8 +137,8 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
             const newUserObj = {
                 id: uid,
                 username: safeUsername,
-                balance: 0,           // Saco de ganancias ($TGM)
-                deposit_balance: 0,   // Bóveda de inversión (Créditos)
+                balance: 0,
+                deposit_balance: 0,
                 total_earnings: 0,
                 referral_earnings: 0,
                 is_human: true,
@@ -180,37 +203,72 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
             return { status: 400, body: { success: false, error: result?.error || 'No se pudo reclamar el bono.' } };
         }
 
-        // 🔥 ECONOMÍA INSTITUCIONAL: Tokens ganados hoy (1 a 7 $TGM)
-        const tgmGanados = Number(result.earned_gemas ?? result.earned ?? 1);
-        let rawDay = Number(result.streak_day ?? result.day);
+        const { data: sysRow } = await supabase
+            .from('system_settings')
+            .select('streak_rewards, cup_rate')
+            .eq('id', 1)
+            .maybeSingle();
 
-        if (!Number.isInteger(rawDay) || rawDay < 1 || rawDay > 7) {
+        const streakList = parseStreakRewards(sysRow?.streak_rewards);
+        const maxDays = streakList.length;
+
+        let rawDay = Number(result.streak_day ?? result.day);
+        if (!Number.isInteger(rawDay) || rawDay < 1 || rawDay > maxDays) {
             const { data: recentLogs } = await supabase
                 .from('history_logs')
                 .select('created_at, title')
                 .eq('user_id', uid)
                 .ilike('title', '%Racha%')
                 .order('created_at', { ascending: false })
-                .limit(14);
+                .limit(Math.max(14, maxDays * 2));
 
-            const daysSet = new Set((recentLogs || []).map(r => String(r.created_at || '').slice(0, 10)));
+            const daysSet = new Set((recentLogs || []).map((r) => String(r.created_at || '').slice(0, 10)));
             let count = 0;
             const cursor = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
-            while (count < 7 && daysSet.has(cursor.toISOString().slice(0, 10))) {
+            while (count < maxDays && daysSet.has(cursor.toISOString().slice(0, 10))) {
                 count += 1;
                 cursor.setUTCDate(cursor.getUTCDate() - 1);
             }
-            rawDay = Math.max(1, Math.min(7, count || Math.round(tgmGanados) || 1));
+            rawDay = Math.max(1, Math.min(maxDays, count || 1));
+        }
+
+        const rewardCup = Number(streakList[rawDay - 1] ?? streakList[maxDays - 1] ?? 0);
+        const cupRate = Number(sysRow?.cup_rate || DEFAULT_CUP_RATE);
+        const rewardUsdt = cupRate > 0 ? round4(rewardCup / cupRate) : 0;
+
+        const prevEarnedUsdt = Number(result.earned_gemas ?? result.earned ?? 0);
+        const diffUsdt = round4(rewardUsdt - prevEarnedUsdt);
+        let finalBalance = result.balance;
+
+        if (diffUsdt !== 0) {
+            const { data: uRow } = await supabase
+                .from('users')
+                .select('balance, total_earnings')
+                .eq('id', uid)
+                .maybeSingle();
+
+            if (uRow) {
+                const nextBal = Math.max(0, round4(Number(uRow.balance || 0) + diffUsdt));
+                const nextTot = Math.max(0, round4(Number(uRow.total_earnings || 0) + diffUsdt));
+                const { data: upd } = await supabase
+                    .from('users')
+                    .update({ balance: nextBal, total_earnings: nextTot })
+                    .eq('id', uid)
+                    .select('balance')
+                    .maybeSingle();
+                if (upd?.balance !== undefined) finalBalance = upd.balance;
+            }
         }
 
         return {
             status: 200,
             body: {
                 success: true,
-                // Mantenemos la llave "earned_gemas" para evitar romper la compatibilidad con el state de AdsTab.jsx
-                earned_gemas: tgmGanados.toFixed(2),
+                earned_gemas: rewardUsdt.toFixed(4),
+                reward_cup: rewardCup,
                 streak_day: rawDay,
-                balance: result.balance
+                streak_rewards: streakList,
+                balance: finalBalance
             }
         };
     }
