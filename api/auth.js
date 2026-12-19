@@ -30,6 +30,41 @@ const parseStreakRewards = (raw) => {
     return cleaned.length > 0 ? cleaned : [...DEFAULT_STREAK_REWARDS];
 };
 
+async function adjustUserBalanceAtomic(uid, deltaUsdt) {
+    const delta = round4(deltaUsdt);
+    if (delta === 0) {
+        const { data: u } = await supabase.from('users').select('balance').eq('id', uid).maybeSingle();
+        return { ok: true, balance: u?.balance };
+    }
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const { data: u, error: rErr } = await supabase
+            .from('users')
+            .select('balance, total_earnings')
+            .eq('id', uid)
+            .maybeSingle();
+
+        if (rErr || !u) return { ok: false, error: rErr?.message || 'Usuario no encontrado.' };
+
+        const curBal = Number(u.balance || 0);
+        const curTot = Number(u.total_earnings || 0);
+        const nextBal = Math.max(0, round4(curBal + delta));
+        const nextTot = Math.max(0, round4(curTot + delta));
+
+        const { data: upd, error: uErr } = await supabase
+            .from('users')
+            .update({ balance: nextBal, total_earnings: nextTot })
+            .eq('id', uid)
+            .eq('balance', curBal)
+            .select('balance');
+
+        if (uErr) return { ok: false, error: uErr.message };
+        if (upd && upd.length > 0) return { ok: true, balance: upd[0].balance };
+    }
+
+    return { ok: false, error: 'Conflicto de concurrencia al actualizar saldo.' };
+}
+
 export async function handleAuthAndUserActions(action, targetId, targetUser, deviceId, clientIp, start_param, turnstileToken) {
     const uid = String(targetId || '').trim();
     if (!uid) return { status: 401, body: { success: false, error: 'Identidad de usuario inválida.' } };
@@ -200,9 +235,10 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
     }
 
     if (action === 'claim-gigapub-daily') {
+        const todayStartIso = startOfTodayUTC();
         const { data: result, error: rpcError } = await supabase.rpc('claim_daily_checkin', {
             p_user_id: uid,
-            p_date_start: startOfTodayUTC()
+            p_date_start: todayStartIso
         });
 
         if (rpcError) return { status: 500, body: { success: false, error: `Fallo BD: ${rpcError.message}` } };
@@ -245,26 +281,44 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
 
         const prevEarnedUsdt = Number(result.earned_gemas ?? result.earned ?? 0);
         const diffUsdt = round4(rewardUsdt - prevEarnedUsdt);
-        let finalBalance = result.balance;
 
-        if (diffUsdt !== 0) {
-            const { data: uRow } = await supabase
-                .from('users')
-                .select('balance, total_earnings')
-                .eq('id', uid)
+        const adjustRes = await adjustUserBalanceAtomic(uid, diffUsdt);
+        if (!adjustRes.ok) {
+            return { status: 409, body: { success: false, error: adjustRes.error } };
+        }
+
+        const { data: freshUser } = await supabase
+            .from('users')
+            .select('balance')
+            .eq('id', uid)
+            .maybeSingle();
+
+        const finalBalance = freshUser?.balance !== undefined ? freshUser.balance : (adjustRes.balance ?? result.balance);
+
+        // Sincronizar el log de racha de hoy para reflejar el monto real configurado en $CUP
+        try {
+            const { data: todayLog } = await supabase
+                .from('history_logs')
+                .select('id')
+                .eq('user_id', uid)
+                .ilike('title', '%Racha%')
+                .gte('created_at', todayStartIso)
+                .order('created_at', { ascending: false })
+                .limit(1)
                 .maybeSingle();
 
-            if (uRow) {
-                const nextBal = Math.max(0, round4(Number(uRow.balance || 0) + diffUsdt));
-                const nextTot = Math.max(0, round4(Number(uRow.total_earnings || 0) + diffUsdt));
-                const { data: upd } = await supabase
-                    .from('users')
-                    .update({ balance: nextBal, total_earnings: nextTot })
-                    .eq('id', uid)
-                    .select('balance')
-                    .maybeSingle();
-                if (upd?.balance !== undefined) finalBalance = upd.balance;
+            if (todayLog?.id) {
+                await supabase
+                    .from('history_logs')
+                    .update({
+                        title: `🔥 Racha Diaria - Día ${rawDay}`,
+                        description: `Recompensa diaria +${rewardCup} $CUP`,
+                        amount: rewardUsdt
+                    })
+                    .eq('id', todayLog.id);
             }
+        } catch (logErr) {
+            console.error('Error sincronizando log de racha:', logErr?.message || logErr);
         }
 
         return {
