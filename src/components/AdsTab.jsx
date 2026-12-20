@@ -8,6 +8,7 @@ import AdsWizard from './AdsWizard.jsx';
 
 const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
 const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
+const STREAK_CACHE_KEY = 'kubahub_streak_rewards_cache';
 
 export default function AdsTab({ userData, setUserData, t, lang, setLang, appConfig }) {
   const [view, setView] = useState('list'); // list | activity | wizard
@@ -170,12 +171,21 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
           setTaskStatus(prev => ({ ...prev, gigapub_daily: 'completed' }));
         }
 
+        if (Array.isArray(data.streakRewards) && data.streakRewards.length > 0) {
+          try {
+            localStorage.setItem(STREAK_CACHE_KEY, JSON.stringify(data.streakRewards));
+          } catch {}
+        }
+
         const rawRewardCup = data.streakRewardCup ?? data.dailyRewardCup;
         setUserData(prev => ({
           ...prev,
           streak_count: data.streakCount !== undefined ? data.streakCount : prev?.streak_count,
           streak_day: data.streakDay !== undefined ? data.streakDay : prev?.streak_day,
-          streak_reward_cup: rawRewardCup !== undefined ? rawRewardCup : prev?.streak_reward_cup
+          streak_reward_cup: rawRewardCup !== undefined ? rawRewardCup : prev?.streak_reward_cup,
+          streak_rewards: Array.isArray(data.streakRewards) && data.streakRewards.length > 0
+            ? data.streakRewards
+            : prev?.streak_rewards
         }));
       }
     } catch (e) {} finally {
@@ -213,15 +223,31 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
           });
           const data = await res.json();
           if (data.success) {
-            const earnedCup = Number(data.earned_cup ?? (Number(data.earned_usd || 0) * cupRate) ?? 0);
+            const rawCup = data.reward_cup ?? data.earned_cup;
+            const earnedUsdt = Number(data.earned_gemas ?? data.earned_usd ?? 0);
+            const earnedCup =
+              rawCup !== undefined && rawCup !== null
+                ? Number(rawCup)
+                : Number((earnedUsdt * cupRate).toFixed(2));
+
             toast.success(`+${earnedCup.toFixed(2)} $CUP Acreditado`, { id: tid });
+
+            if (Array.isArray(data.streak_rewards) && data.streak_rewards.length > 0) {
+              try {
+                localStorage.setItem(STREAK_CACHE_KEY, JSON.stringify(data.streak_rewards));
+              } catch {}
+            }
+
             setUserData(prev => ({
               ...prev,
               balance: data.balance !== undefined ? data.balance : prev.balance,
               balance_cup: data.balance_cup !== undefined ? data.balance_cup : prev.balance_cup,
               streak_day: data.streak_day ?? prev.streak_day,
               streak_count: data.streak_day ?? prev.streak_count,
-              streak_reward_cup: earnedCup > 0 ? earnedCup : prev.streak_reward_cup
+              streak_reward_cup: earnedCup > 0 ? earnedCup : prev.streak_reward_cup,
+              streak_rewards: Array.isArray(data.streak_rewards) && data.streak_rewards.length > 0
+                ? data.streak_rewards
+                : prev?.streak_rewards
             }));
 
             setTaskStatus(prev => ({ ...prev, gigapub_daily: 'completed' }));
