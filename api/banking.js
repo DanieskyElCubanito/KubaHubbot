@@ -1,6 +1,6 @@
 import { supabase } from '../utils/supabase.js';
 import { BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
- 
+
 const FALLBACK_SWEEP_ADDRESS = 'UQBW9toUVg75NhhayTPW2RzMhHJxF1_BOKULqSYDZIvZBoIk';
 const DEFAULT_CUP_RATE = 1000;
 
@@ -18,6 +18,17 @@ const escapeHtml = (str) => String(str ?? '')
     .replace(/"/g, '&quot;');
 
 const normalizeDigits = (val) => String(val || '').replace(/\D/g, '');
+
+async function isModuleEnabled(columnName) {
+    const { data, error } = await supabase
+        .from('system_settings')
+        .select(columnName)
+        .eq('id', 1)
+        .maybeSingle();
+
+    if (error || !data) return true;
+    return data[columnName] !== false;
+}
 
 export async function sendTelegramPhotoBase64(chatId, base64Data, fileName = 'comprobante_pagosmovil.jpg', caption = '') {
     if (!chatId || !base64Data || !BOT_TOKEN) return false;
@@ -42,6 +53,14 @@ export async function handleBankingActions(action, targetId, reqBody) {
     if (!id) return { status: 401, body: { success: false, error: 'Identidad no verificada.' } };
 
     if (action === 'request-withdrawal') {
+        const withdrawalsOpen = await isModuleEnabled('withdrawals_enabled');
+        if (!withdrawalsOpen) {
+            return {
+                status: 503,
+                body: { success: false, error: 'Los retiros están en mantenimiento temporalmente. Inténtalo más tarde.' }
+            };
+        }
+
         const method = reqBody?.method === 'cup' ? 'cup' : 'ton';
         const cupMethod = reqBody?.cupMethod === 'card' ? 'card' : 'mitransfer';
         const rawAddress = String(reqBody?.address || '').trim();
@@ -201,6 +220,14 @@ export async function handleBankingActions(action, targetId, reqBody) {
     }
 
     if (action === 'generate-payment-wallet') {
+        const depositsOpen = await isModuleEnabled('deposits_enabled');
+        if (!depositsOpen) {
+            return {
+                status: 503,
+                body: { success: false, error: 'Los depósitos están en mantenimiento temporalmente. Inténtalo más tarde.' }
+            };
+        }
+
         // 🔥 BLINDAJE 2: Validación estricta del monto ANTES de generar claves o insertar en BD
         const expectedAmt = Number(reqBody?.price);
         if (!Number.isFinite(expectedAmt) || expectedAmt < 0.01 || expectedAmt > 100000) {
@@ -238,6 +265,14 @@ export async function handleBankingActions(action, targetId, reqBody) {
 
     // 💵 DEPÓSITO USDT (BEP20 / BSC): dirección derivada por usuario, sin guardar claves
     if (action === 'generate-usdt-wallet') {
+        const depositsOpen = await isModuleEnabled('deposits_enabled');
+        if (!depositsOpen) {
+            return {
+                status: 503,
+                body: { success: false, error: 'Los depósitos están en mantenimiento temporalmente. Inténtalo más tarde.' }
+            };
+        }
+
         const expectedAmt = Number(reqBody?.price ?? reqBody?.clicks);
         if (!Number.isFinite(expectedAmt) || expectedAmt < 0.5 || expectedAmt > 100000) {
             return { status: 400, body: { success: false, error: 'Monto de depósito USDT inválido (mínimo 0.50).' } };
