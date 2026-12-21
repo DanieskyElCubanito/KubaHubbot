@@ -68,7 +68,9 @@ export default function ConfigSection({ apiHeaders }) {
         setRefPercent(String(data.config.ref_percent ?? 20));
         setRefBonusCup(String(data.config.ref_bonus_gemas ?? 0));
       }
-    } catch {}
+    } catch (err) {
+      console.error('Error cargando config admin:', err);
+    }
   };
 
   useEffect(() => {
@@ -96,7 +98,10 @@ export default function ConfigSection({ apiHeaders }) {
     const minCupNum = Number(minWithdrawalCupInput || baseConfig.min_withdraw_cup || 500);
     const minDepNum = Number(minDepositUsdtInput || baseConfig.min_deposit_usdt || 5);
     const usdtMin = rateNum > 0 ? Number((minCupNum / rateNum).toFixed(6)) : Number(baseConfig.min_withdrawal ?? 1.67);
-    const parsedStreak = (overrideStreak ?? streakRewards).map((v) => Number(v));
+    const parsedStreak = (overrideStreak ?? streakRewards).map((v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    });
 
     return {
       ...baseConfig,
