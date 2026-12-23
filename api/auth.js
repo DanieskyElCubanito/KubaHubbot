@@ -1,4 +1,5 @@
 import { supabase } from '../utils/supabase.js';
+import { getGlobalStats } from './public.js';
 import { notifyAdmin, checkMembership, extractTelegramUsername, ADMIN_IDS } from '../utils/telegram.js';
 
 const DEFAULT_STREAK_REWARDS = [50, 75, 100, 150, 200, 300, 500];
@@ -217,6 +218,9 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
             return { status: 500, body: { success: false, error: 'No se pudo inicializar el perfil del usuario.' } };
         }
 
+        // Los datos globales viajan con el inicio de sesión; si fallan, no bloquean la entrada
+        const globalStats = await getGlobalStats().catch(() => null);
+
         const { count: refCount } = await supabase.from('users').select('id', { count: 'exact', head: true }).eq('referred_by', uid);
 
         return {
@@ -224,6 +228,7 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
             body: {
                 success: true,
                 user: dbUser,
+                globalStats,
                 stats: { n1: refCount || 0, c1: String(dbUser.referral_earnings || 0) },
                 mandatory: { c1_url, c2_url, c1_joined, c2_joined, all_joined: c1_joined && c2_joined },
                 config: {
