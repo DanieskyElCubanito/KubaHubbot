@@ -135,6 +135,54 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
   }
 }
 
+// Única fuente de la racha: la usan el inicio de sesión y la pestaña de tareas
+export async function getStreakState(targetId) {
+    const { data: sysRow } = await supabase
+        .from('system_settings')
+        .select('streak_rewards, cup_rate')
+        .eq('id', 1)
+        .maybeSingle();
+
+    const streakRewards = parseStreakRewards(sysRow?.streak_rewards);
+    const maxDays = streakRewards.length;
+    const cupRate = Number(sysRow?.cup_rate || DEFAULT_CUP_RATE);
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const { data: recentLogs } = await supabase
+        .from('history_logs')
+        .select('created_at, title')
+        .eq('user_id', targetId)
+        .ilike('title', '%Racha%')
+        .order('created_at', { ascending: false })
+        .limit(Math.max(14, maxDays * 2));
+
+    const claimedDays = new Set((recentLogs || []).map(r => String(r.created_at || '').slice(0, 10)));
+    const gigaPubClaimed = claimedDays.has(todayStr);
+
+    let streakCount = 0;
+    const cursor = new Date(`${todayStr}T00:00:00.000Z`);
+    if (!gigaPubClaimed) {
+        cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    while (streakCount < maxDays) {
+        const key = cursor.toISOString().slice(0, 10);
+        if (claimedDays.has(key)) {
+            streakCount += 1;
+            cursor.setUTCDate(cursor.getUTCDate() - 1);
+        } else {
+            break;
+        }
+    }
+
+    const activeDay = gigaPubClaimed
+        ? Math.max(1, Math.min(maxDays, streakCount || 1))
+        : Math.min(maxDays, (streakCount || 0) + 1);
+    const streakRewardCup = Number(streakRewards[activeDay - 1] ?? streakRewards[maxDays - 1] ?? 0);
+    const streakRewardUsdt = cupRate > 0 ? round4(streakRewardCup / cupRate) : 0;
+
+    return { gigaPubClaimed, activeDay, maxDays, streakRewards, streakRewardCup, streakRewardUsdt };
+}
+
 export async function handleTaskActions(action, targetId, reqBody) {
     if (action === 'get-tasks') {
         const { data: allTasks } = await supabase.from('tasks').select('*').or(`status.in.(active,paused),creator_id.eq.${targetId}`).order('created_at', { ascending: false });
@@ -152,48 +200,10 @@ export async function handleTaskActions(action, targetId, reqBody) {
             };
         });
 
-        const { data: sysRow } = await supabase
-            .from('system_settings')
-            .select('streak_rewards, cup_rate')
-            .eq('id', 1)
-            .maybeSingle();
-
-        const streakRewards = parseStreakRewards(sysRow?.streak_rewards);
-        const maxDays = streakRewards.length;
-        const cupRate = Number(sysRow?.cup_rate || DEFAULT_CUP_RATE);
-
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const { data: recentLogs } = await supabase
-            .from('history_logs')
-            .select('created_at, title')
-            .eq('user_id', targetId)
-            .ilike('title', '%Racha%')
-            .order('created_at', { ascending: false })
-            .limit(Math.max(14, maxDays * 2));
-
-        const claimedDays = new Set((recentLogs || []).map(r => String(r.created_at || '').slice(0, 10)));
-        const gigaPubClaimed = claimedDays.has(todayStr);
-
-        let streakCount = 0;
-        const cursor = new Date(`${todayStr}T00:00:00.000Z`);
-        if (!gigaPubClaimed) {
-            cursor.setUTCDate(cursor.getUTCDate() - 1);
-        }
-        while (streakCount < maxDays) {
-            const key = cursor.toISOString().slice(0, 10);
-            if (claimedDays.has(key)) {
-                streakCount += 1;
-                cursor.setUTCDate(cursor.getUTCDate() - 1);
-            } else {
-                break;
-            }
-        }
-
-        const activeDay = gigaPubClaimed
-            ? Math.max(1, Math.min(maxDays, streakCount || 1))
-            : Math.min(maxDays, (streakCount || 0) + 1);
-        const streakRewardCup = Number(streakRewards[activeDay - 1] ?? streakRewards[maxDays - 1] ?? 0);
-        const streakRewardUsdt = cupRate > 0 ? round4(streakRewardCup / cupRate) : 0;
+        const {
+            gigaPubClaimed, activeDay, maxDays, streakRewards,
+            streakRewardCup, streakRewardUsdt
+        } = await getStreakState(targetId);
 
         return {
             status: 200,
