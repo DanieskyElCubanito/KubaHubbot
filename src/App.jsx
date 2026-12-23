@@ -118,6 +118,10 @@ function App() {
   const [globalStats, setGlobalStats] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
 
+  useEffect(() => {
+    if (status !== 'loading') window.hideSplash?.();
+  }, [status]);
+
   const [lang, setLang] = useState(safeStorage.get('kubacup_lang') || 'es');
   const initialized = useRef(false);
 
@@ -286,16 +290,8 @@ function App() {
     );
   };
 
-  if (status === 'loading') {
-    // Mismo marcado que index.html para que no haya salto visual
-    return (
-      <div className="splash">
-        <img src="/logo.svg" alt="" width="88" height="77" />
-        <h1>KubaHub</h1>
-        <div className="splash-bar" role="progressbar" aria-label={t('loading')} />
-      </div>
-    );
-  }
+  // La pantalla de carga vive en index.html
+  if (status === 'loading') return null;
 
   if (status === 'error') {
     return (
