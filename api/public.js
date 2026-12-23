@@ -1,11 +1,15 @@
 import { supabase } from '../utils/supabase.js';
 
 // Supabase devuelve máximo 1000 filas por consulta: se leen todas por páginas
+// Lee todas las filas por páginas. Si una consulta falla, no tumba las demás estadísticas
 async function fetchAll(buildQuery) {
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await buildQuery().order('id').range(from, from + 999);
-    if (error) throw error;
+    const { data, error } = await buildQuery().range(from, from + 999);
+    if (error) {
+      console.error('Error en estadísticas:', error.message);
+      return rows;
+    }
     rows.push(...data);
     if (data.length < 1000) return rows;
   }
@@ -15,13 +19,15 @@ let statsCache = { at: 0, value: null };
 
 export async function getGlobalStats() {
   if (statsCache.value && Date.now() - statsCache.at < 60000) return statsCache.value;
-    const [{ count: totalUsers }, withdrawals, deposits, { data: statsRow }, { data: config }] = await Promise.all([
-      supabase.from('users').select('id', { count: 'exact', head: true }),
-      fetchAll(() => supabase.from('withdrawals').select('amount, net_cup').eq('status', 'completed')),
+    const [{ count: totalUsers, error: usersError }, withdrawals, deposits, { data: statsRow }, { data: config }] = await Promise.all([
+      supabase.from('users').select('*', { count: 'exact', head: true }),
+      fetchAll(() => supabase.from('withdrawals').select('*').eq('status', 'completed')),
       fetchAll(() => supabase.from('users').select('deposit_balance')),
       supabase.from('platform_stats').select('total_global_clicks').eq('id', 1).maybeSingle(),
       supabase.from('system_settings').select('cup_rate').eq('id', 1).maybeSingle()
     ]);
+
+    if (usersError) throw new Error(`No se pudieron contar usuarios: ${usersError.message}`);
 
     const cupRate = Number(config?.cup_rate) > 0 ? Number(config.cup_rate) : 300;
 
