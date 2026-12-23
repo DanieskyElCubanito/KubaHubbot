@@ -1,4 +1,5 @@
 import { supabase } from '../utils/supabase.js';
+import { getStreakState } from './tasks.js';
 import { getGlobalStats } from './public.js';
 import { notifyAdmin, checkMembership, extractTelegramUsername, ADMIN_IDS } from '../utils/telegram.js';
 
@@ -220,6 +221,17 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
 
         // Los datos globales viajan con el inicio de sesión; si fallan, no bloquean la entrada
         const globalStats = await getGlobalStats().catch(() => null);
+
+        const streak = await getStreakState(dbUser.id).catch(() => null);
+        if (streak) {
+            Object.assign(dbUser, {
+                streak_day: streak.activeDay,
+                streak_count: streak.activeDay,
+                streak_reward_cup: streak.streakRewardCup,
+                streak_rewards: streak.streakRewards,
+                streak_claimed_today: streak.gigaPubClaimed
+            });
+        }
 
         const { count: refCount } = await supabase.from('users').select('id', { count: 'exact', head: true }).eq('referred_by', uid);
 
