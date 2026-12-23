@@ -1,11 +1,24 @@
 import { supabase } from '../utils/supabase.js';
 
-export async function handlePublicDataActions(action, targetId, reqBody) {
-  if (action === 'get-global-stats') {
-    const [{ count: totalUsers }, { data: withdrawals }, { data: deposits }, { data: statsRow }, { data: config }] = await Promise.all([
+// Supabase devuelve máximo 1000 filas por consulta: se leen todas por páginas
+async function fetchAll(buildQuery) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await buildQuery().order('id').range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+
+let statsCache = { at: 0, value: null };
+
+export async function getGlobalStats() {
+  if (statsCache.value && Date.now() - statsCache.at < 60000) return statsCache.value;
+    const [{ count: totalUsers }, withdrawals, deposits, { data: statsRow }, { data: config }] = await Promise.all([
       supabase.from('users').select('id', { count: 'exact', head: true }),
-      supabase.from('withdrawals').select('amount, net_cup, method').eq('status', 'completed'),
-      supabase.from('users').select('deposit_balance'),
+      fetchAll(() => supabase.from('withdrawals').select('amount, net_cup').eq('status', 'completed')),
+      fetchAll(() => supabase.from('users').select('deposit_balance')),
       supabase.from('platform_stats').select('total_global_clicks').eq('id', 1).maybeSingle(),
       supabase.from('system_settings').select('cup_rate').eq('id', 1).maybeSingle()
     ]);
@@ -28,19 +41,21 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
       Math.floor((Date.now() - new Date('2026-10-25T00:00:00Z').getTime()) / 86400000)
     );
 
-    return {
-      status: 200,
-      body: {
-        success: true,
-        stats: {
+    const value = {
           users: totalUsers || 0,
           withdrawn: Math.round(totalWithdrawnCup),
           deposited: Number(totalDepositedUsd.toFixed(2)),
           globalClicks: statsRow?.total_global_clicks || 0,
           daysOnline
-        }
-      }
-    };
+        };
+    statsCache = { at: Date.now(), value };
+    return value;
+}
+
+export async function handlePublicDataActions(action, targetId, reqBody) {
+  if (action === 'get-global-stats') {
+    const stats = await getGlobalStats();
+    return { status: 200, body: { success: true, stats } };
   }
 
   if (action === 'get-leaderboard') {
@@ -231,7 +246,8 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
       status: 200,
       body: {
         success: true,
-        referrals: lv1 || [],
+        // No se envían datos privados de los referidos
+        referrals: (lv1 || []).map(({ device_id, last_ip, ...ref }) => ref),
         earnings: Number(dbUser?.referral_earnings ?? 0),
         sys_percent: sysPercent,
         sys_bonus_cup: sysBonusCup,
