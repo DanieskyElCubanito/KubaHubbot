@@ -15,7 +15,9 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
 
-  const [taskStatus, setTaskStatus] = useState({});
+  const [taskStatus, setTaskStatus] = useState(
+    userData?.streak_claimed_today ? { gigapub_daily: 'completed' } : {}
+  );
   const [verifyInputs, setVerifyInputs] = useState({});
 
   const taskStartTimes = useRef({});
@@ -180,6 +182,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
         const rawRewardCup = data.streakRewardCup ?? data.dailyRewardCup;
         setUserData(prev => ({
           ...prev,
+          streak_claimed_today: Boolean(data.gigaPubClaimed),
           streak_count: data.streakCount !== undefined ? data.streakCount : prev?.streak_count,
           streak_day: data.streakDay !== undefined ? data.streakDay : prev?.streak_day,
           streak_reward_cup: rawRewardCup !== undefined ? rawRewardCup : prev?.streak_reward_cup,
