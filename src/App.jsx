@@ -64,19 +64,6 @@ const modernTheme = {
     textAlign: 'center',
     boxSizing: 'border-box'
   },
-  splashCard: {
-    width: '100%',
-    maxWidth: '260px',
-    padding: '28px 20px 24px 20px',
-    borderRadius: '18px',
-    background: hubCard,
-    border: kubaBorder,
-    boxShadow: '0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(56, 189, 248, 0.2)',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    boxSizing: 'border-box'
-  },
   errorCard: {
     background: hubCard,
     border: kubaBorder,
@@ -128,6 +115,7 @@ function App() {
   const [userData, setUserData] = useState(null);
   const [appConfig, setAppConfig] = useState(null);
   const [stats, setStats] = useState({ n1: 0, c1: '0.00' });
+  const [globalStats, setGlobalStats] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
 
   const [lang, setLang] = useState(safeStorage.get('kubacup_lang') || 'es');
@@ -211,6 +199,7 @@ function App() {
 
       if (data && data.success && data.user) {
         setUserData(data.user);
+        setGlobalStats(data.globalStats || null);
         setStats(data.stats || { n1: 0, c1: '0.00' });
         if (data.config) {
           setAppConfig(data.config);
@@ -298,82 +287,12 @@ function App() {
   };
 
   if (status === 'loading') {
+    // Mismo marcado que index.html para que no haya salto visual
     return (
-      <div style={modernTheme.center}>
-        <style>{`
-          @keyframes splashSweep {
-            0% { transform: translateX(-65%); }
-            50% { transform: translateX(35%); }
-            100% { transform: translateX(-65%); }
-          }
-        `}</style>
-        <div style={modernTheme.splashCard}>
-          <svg width="52" height="46" viewBox="0 0 64 56" fill="none" style={{ marginBottom: '14px' }}>
-            <polygon
-              points="16,4 48,4 60,20 32,52 4,20"
-              fill="rgba(56, 189, 248, 0.12)"
-              stroke="#38BDF8"
-              strokeWidth="2.4"
-              strokeLinejoin="round"
-            />
-            <line x1="4" y1="20" x2="60" y2="20" stroke="#38BDF8" strokeWidth="1.8" />
-            <polyline points="16,4 22,20 32,52 42,20 48,4" stroke="#38BDF8" strokeWidth="1.8" strokeLinejoin="round" />
-          </svg>
-
-          <div
-            style={{
-              fontSize: '21px',
-              fontWeight: '700',
-              letterSpacing: '2px',
-              color: '#F1F5F9',
-              textTransform: 'uppercase',
-              lineHeight: 1.15
-            }}
-          >
-            KUBAHUB
-          </div>
-
-          <div
-            style={{
-              fontSize: '9px',
-              fontWeight: '600',
-              letterSpacing: '1.1px',
-              color: '#94A3B8',
-              textTransform: 'uppercase',
-              marginTop: '5px',
-              marginBottom: '22px'
-            }}
-          >
-            {t('splash_subtitle') || 'RED DE TAREAS Y CAMPAÑAS'}
-          </div>
-
-          <div
-            style={{
-              width: '100%',
-              height: '6px',
-              borderRadius: '999px',
-              background: '#090F17',
-              border: kubaBorder,
-              overflow: 'hidden',
-              position: 'relative',
-              marginBottom: '10px'
-            }}
-          >
-            <div
-              style={{
-                width: '72%',
-                height: '100%',
-                borderRadius: '999px',
-                background: kubaGrad,
-                animation: 'splashSweep 1.8s ease-in-out infinite'
-              }}
-            />
-          </div>
-
-          <div style={{ fontSize: '11px', fontWeight: '500', color: '#94A3B8' }}>
-            {t('loading') || 'Cargando...'}
-          </div>
-        </div>
+      <div className="splash">
+        <img src="/logo.svg" alt="" width="88" height="77" />
+        <h1>KubaHub</h1>
+        <div className="splash-bar" role="progressbar" aria-label={t('loading')} />
       </div>
     );
   }
@@ -438,6 +357,7 @@ function App() {
         {currentTab === 'home' && (
           <div className="fade-in">
             <HomeTab
+              initialStats={globalStats}
               userData={userData}
               setUserData={setUserData}
               setActiveTab={setActiveTab}
