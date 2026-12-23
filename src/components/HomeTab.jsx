@@ -59,15 +59,13 @@ const inlineSubStyle = {
   whiteSpace: 'nowrap'
 };
 
-export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, setLang, appConfig }) {
-  const [globalStats, setGlobalStats] = useState({
-    users: 0,
-    withdrawn: 0,
-    deposited: 0,
-    daysOnline: 1
-  });
+export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, setLang, appConfig, initialStats }) {
+  const [globalStats, setGlobalStats] = useState(
+    initialStats || { users: 0, withdrawn: 0, deposited: 0, daysOnline: 1 }
+  );
 
   useEffect(() => {
+    if (initialStats) return;
     let active = true;
     fetch('/api', {
       method: 'POST',
