@@ -32,41 +32,6 @@ const parseStreakRewards = (raw) => {
     return cleaned.length > 0 ? cleaned : [...DEFAULT_STREAK_REWARDS];
 };
 
-async function adjustUserBalanceAtomic(uid, deltaUsdt) {
-    const delta = round4(deltaUsdt);
-    if (delta === 0) {
-        const { data: u } = await supabase.from('users').select('balance').eq('id', uid).maybeSingle();
-        return { ok: true, balance: u?.balance };
-    }
-
-    for (let attempt = 0; attempt < 3; attempt++) {
-        const { data: u, error: rErr } = await supabase
-            .from('users')
-            .select('balance, total_earnings')
-            .eq('id', uid)
-            .maybeSingle();
-
-        if (rErr || !u) return { ok: false, error: rErr?.message || 'Usuario no encontrado.' };
-
-        const curBal = Number(u.balance || 0);
-        const curTot = Number(u.total_earnings || 0);
-        const nextBal = Math.max(0, round4(curBal + delta));
-        const nextTot = Math.max(0, round4(curTot + delta));
-
-        const { data: upd, error: uErr } = await supabase
-            .from('users')
-            .update({ balance: nextBal, total_earnings: nextTot })
-            .eq('id', uid)
-            .eq('balance', curBal)
-            .select('balance');
-
-        if (uErr) return { ok: false, error: uErr.message };
-        if (upd && upd.length > 0) return { ok: true, balance: upd[0].balance };
-    }
-
-    return { ok: false, error: 'Conflicto de concurrencia al actualizar saldo.' };
-}
-
 export async function handleAuthAndUserActions(action, targetId, targetUser, deviceId, clientIp, start_param, turnstileToken) {
     const uid = String(targetId || '').trim();
     if (!uid) return { status: 401, body: { success: false, error: 'Identidad de usuario inválida.' } };
@@ -263,90 +228,16 @@ export async function handleAuthAndUserActions(action, targetId, targetUser, dev
             return { status: 400, body: { success: false, error: result?.error || 'No se pudo reclamar el bono.' } };
         }
 
-        const { data: sysRow } = await supabase
-            .from('system_settings')
-            .select('streak_rewards, cup_rate')
-            .eq('id', 1)
-            .maybeSingle();
-
-        const streakList = parseStreakRewards(sysRow?.streak_rewards);
-        const maxDays = streakList.length;
-
-        let rawDay = Number(result.streak_day ?? result.day);
-        if (!Number.isInteger(rawDay) || rawDay < 1 || rawDay > maxDays) {
-            const { data: recentLogs } = await supabase
-                .from('history_logs')
-                .select('created_at, title')
-                .eq('user_id', uid)
-                .ilike('title', '%Racha%')
-                .order('created_at', { ascending: false })
-                .limit(Math.max(14, maxDays * 2));
-
-            const daysSet = new Set((recentLogs || []).map((r) => String(r.created_at || '').slice(0, 10)));
-            let count = 0;
-            const cursor = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
-            while (count < maxDays && daysSet.has(cursor.toISOString().slice(0, 10))) {
-                count += 1;
-                cursor.setUTCDate(cursor.getUTCDate() - 1);
-            }
-            rawDay = Math.max(1, Math.min(maxDays, count || 1));
-        }
-
-        const rewardCup = Number(streakList[rawDay - 1] ?? streakList[maxDays - 1] ?? 0);
-        const cupRate = Number(sysRow?.cup_rate || DEFAULT_CUP_RATE);
-        const rewardUsdt = cupRate > 0 ? round4(rewardCup / cupRate) : 0;
-
-        const prevEarnedUsdt = Number(result.earned_gemas ?? result.earned ?? 0);
-        const diffUsdt = round4(rewardUsdt - prevEarnedUsdt);
-
-        const adjustRes = await adjustUserBalanceAtomic(uid, diffUsdt);
-        if (!adjustRes.ok) {
-            return { status: 409, body: { success: false, error: adjustRes.error } };
-        }
-
-        const { data: freshUser } = await supabase
-            .from('users')
-            .select('balance')
-            .eq('id', uid)
-            .maybeSingle();
-
-        const finalBalance = freshUser?.balance !== undefined ? freshUser.balance : (adjustRes.balance ?? result.balance);
-
-        // Sincronizar el log de racha de hoy para reflejar el monto real configurado en $CUP
-        try {
-            const { data: todayLog } = await supabase
-                .from('history_logs')
-                .select('id')
-                .eq('user_id', uid)
-                .ilike('title', '%Racha%')
-                .gte('created_at', todayStartIso)
-                .order('created_at', { ascending: false })
-                .limit(1)
-                .maybeSingle();
-
-            if (todayLog?.id) {
-                await supabase
-                    .from('history_logs')
-                    .update({
-                        title: `🔥 Racha Diaria - Día ${rawDay}`,
-                        description: `Recompensa diaria +${rewardCup} $CUP`,
-                        amount: rewardUsdt
-                    })
-                    .eq('id', todayLog.id);
-            }
-        } catch (logErr) {
-            console.error('Error sincronizando log de racha:', logErr?.message || logErr);
-        }
-
+        // La base de datos calcula y suma el premio en una sola operación
         return {
             status: 200,
             body: {
                 success: true,
-                earned_gemas: rewardUsdt.toFixed(4),
-                reward_cup: rewardCup,
-                streak_day: rawDay,
-                streak_rewards: streakList,
-                balance: finalBalance
+                earned_gemas: result.earned_gemas,
+                reward_cup: Number(result.reward_cup),
+                streak_day: result.streak_day,
+                streak_rewards: result.streak_rewards,
+                balance: result.balance
             }
         };
     }
