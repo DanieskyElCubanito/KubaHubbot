@@ -1,3 +1,4 @@
+import { logAdmin } from '../utils/adminLog.js';
 import { supabase } from '../utils/supabase.js';
 import { sendTonAutomated } from '../utils/blockchain.js';
 import { extractTelegramUsername, checkAdminStatusDetailed, ADMIN_IDS, BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
@@ -97,6 +98,18 @@ async function sendPhotoBase64(chatId, base64Data, fileName = 'comprobante_pagos
 }
 
 export async function handleAdminActions(action, targetId, reqBody, verifiedUserId) {
+    let before = null;
+    if (action === 'admin-update-user') {
+        const { data } = await supabase.from('users').select('balance, deposit_balance, is_banned')
+            .eq('id', String(reqBody?.targetId || '').trim()).maybeSingle();
+        before = data;
+    }
+    const result = await runAdminAction(action, targetId, reqBody, verifiedUserId);
+    await logAdmin(action, verifiedUserId || targetId, reqBody, result, before);
+    return result;
+}
+
+async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
     if (action === 'verify-admin') {
         const chatId = extractTelegramUsername(String(reqBody?.url || ''));
         if (!chatId) return { status: 400, body: { success: false, error: 'Enlace inválido.' } };
@@ -119,6 +132,41 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
         const { data: allTasks, error } = await supabase.from('tasks').select('*').order('created_at', { ascending: false });
         if (error) return { status: 500, body: { success: false, error: error.message } };
         return { status: 200, body: { success: true, tasks: allTasks || [] } };
+    }
+
+    if (action === 'admin-summary') {
+        const all = async (table, cols, filter) => {
+            const rows = [];
+            for (let from = 0; ; from += 1000) {
+                const { data, error } = await filter(supabase.from(table).select(cols)).range(from, from + 999);
+                if (error) throw error;
+                rows.push(...data);
+                if (data.length < 1000) return rows;
+            }
+        };
+        const sum = (rows, f) => rows.reduce((t, r) => t + Number(f(r) || 0), 0);
+        const today = new Date().toISOString().slice(0, 10);
+        try {
+            const [users, pending, logs, paid, fresh] = await Promise.all([
+                all('users', 'balance, deposit_balance', q => q),
+                all('withdrawals', 'amount', q => q.in('status', ['pending', 'manual_review'])),
+                supabase.from('admin_logs').select('*').order('created_at', { ascending: false }).limit(30),
+                all('admin_logs', 'details', q => q.eq('action', 'admin-approve-withdrawal').gte('created_at', today)),
+                supabase.from('users').select('id', { count: 'exact', head: true }).gte('created_at', today)
+            ]);
+            return { status: 200, body: { success: true, summary: {
+                users: users.length,
+                newToday: fresh.error ? null : fresh.count,
+                owed: sum(users, u => u.balance),
+                vault: sum(users, u => u.deposit_balance),
+                pendingCount: pending.length,
+                pendingSum: sum(pending, w => w.amount),
+                paidToday: sum(paid, l => l.details?.amount),
+                logs: logs.data || []
+            } } };
+        } catch (error) {
+            return { status: 500, body: { success: false, error: error.message } };
+        }
     }
 
     if (action === 'admin-stats') {
