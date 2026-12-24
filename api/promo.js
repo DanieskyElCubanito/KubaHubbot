@@ -70,7 +70,7 @@ export async function handlePromoActions(action, targetId, reqBody, verifiedUser
       const { error } = await supabase
         .from('promo_codes')
         .update({ is_active: isActive })
-        .eq('id', promoId);
+        .eq('code', promoId);
 
       if (error) return { status: 500, body: { success: false, error: error.message } };
       return { status: 200, body: { success: true, is_active: isActive } };
@@ -83,7 +83,7 @@ export async function handlePromoActions(action, targetId, reqBody, verifiedUser
       const { error } = await supabase
         .from('promo_codes')
         .delete()
-        .eq('id', promoId);
+        .eq('code', promoId);
 
       if (error) return { status: 500, body: { success: false, error: error.message } };
       return { status: 200, body: { success: true } };
