@@ -1,9 +1,16 @@
+import { logAdmin } from '../utils/adminLog.js';
 import { supabase } from '../utils/supabase.js';
 import { ADMIN_IDS } from '../utils/telegram.js';
 
 const DEFAULT_CUP_RATE = 300;
 
 export async function handlePromoActions(action, targetId, reqBody, verifiedUserId) {
+  const result = await runPromoAction(action, targetId, reqBody, verifiedUserId);
+  await logAdmin(action, verifiedUserId || targetId, reqBody, result);
+  return result;
+}
+
+async function runPromoAction(action, targetId, reqBody, verifiedUserId) {
   const uid = String(verifiedUserId || targetId || '').trim();
 
   // 1. Acciones de administración de códigos promocionales
