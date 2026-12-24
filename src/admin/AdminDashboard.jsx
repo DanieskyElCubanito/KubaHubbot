@@ -6,6 +6,7 @@ import WithdrawalsSection from './WithdrawalsSection.jsx';
 import ConfigSection from './ConfigSection.jsx';
 import UsersSection from './UsersSection.jsx';
 import TasksBroadcastSection from './TasksBroadcastSection.jsx';
+import PromoSection from './PromoSection.jsx';
 import EventsSection from './EventsSection.jsx';
 
 const shieldIcon = (
@@ -163,12 +164,14 @@ export default function AdminDashboard({ onExitAdmin }) {
         <button type="button" onClick={() => setAdminTab('users')} style={navBtnStyle(adminTab === 'users')}>Usuarios</button>
         <button type="button" onClick={() => setAdminTab('tasks')} style={navBtnStyle(adminTab === 'tasks')}>Misiones</button>
         <button type="button" onClick={() => setAdminTab('events')} style={navBtnStyle(adminTab === 'events')}>Eventos</button>
+        <button type="button" onClick={() => setAdminTab('promos')} style={navBtnStyle(adminTab === 'promos')}>Códigos</button>
       </div>
 
       {adminTab === 'withdrawals' && <WithdrawalsSection apiHeaders={apiHeaders} />}
       {adminTab === 'config' && <ConfigSection apiHeaders={apiHeaders} />}
       {adminTab === 'users' && <UsersSection apiHeaders={apiHeaders} cupRate={cupRate} />}
       {adminTab === 'tasks' && <TasksBroadcastSection apiHeaders={apiHeaders} onRefreshStats={loadStats} />}
+      {adminTab === 'promos' && <PromoSection apiHeaders={apiHeaders} />}
       {adminTab === 'events' && <EventsSection apiHeaders={apiHeaders} />}
     </div>
   );
