@@ -511,6 +511,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
   const totalUsdtCost = cupRate > 0 ? totalCupCost / cupRate : 0;
 
   const sharedProps = {
+    setUserData,
     tasks,
     userData,
     appConfig,
