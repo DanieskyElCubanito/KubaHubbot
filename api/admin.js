@@ -105,7 +105,8 @@ export async function handleAdminActions(action, targetId, reqBody, verifiedUser
         return { status: 400, body: { success: false, error: adminCheck.error } };
     }
 
-    if (!action.startsWith('admin-')) return null;
+    // Los códigos promo los atiende promo.js
+    if (!action.startsWith('admin-') || action.endsWith('-promo') || action === 'admin-get-promos') return null;
 
     const callerId = String(verifiedUserId || targetId || '');
     if (!callerId || !ADMIN_IDS.includes(callerId)) {
