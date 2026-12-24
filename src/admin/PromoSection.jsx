@@ -83,7 +83,7 @@ export default function PromoSection({ apiHeaders }) {
         headers: apiHeaders,
         body: JSON.stringify({
           action: 'admin-toggle-promo',
-          promoId: promo.id,
+          promoId: promo.code,
           is_active: nextActive
         })
       });
@@ -192,7 +192,7 @@ export default function PromoSection({ apiHeaders }) {
           const limit = Number(p.max_uses || 0);
           return (
             <div
-              key={p.id}
+              key={p.code}
               style={{
                 background: '#0D1520',
                 border: kubaBorder,
@@ -242,7 +242,7 @@ export default function PromoSection({ apiHeaders }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDeletePromo(p.id)}
+                  onClick={() => handleDeletePromo(p.code)}
                   style={{ ...ui.btnDark, padding: '6px 9px', fontSize: '10px', color: '#F87171', borderColor: 'rgba(248, 113, 113, 0.35)' }}
                 >
                   Borrar
