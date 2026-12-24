@@ -82,6 +82,7 @@ export default function AdsMarket({ props }) {
   const {
     tasks,
     userData,
+    setUserData,
     appConfig,
     streakRewards: propStreakRewards,
     taskStatus,
@@ -206,6 +207,9 @@ export default function AdsMarket({ props }) {
       if (data?.success) {
         toast.success(data.message || 'Código canjeado correctamente.', { id: tid });
         setPromoCode('');
+        if (data.balance !== undefined) {
+          setUserData((prev) => ({ ...prev, balance: data.balance }));
+        }
       } else {
         toast.error(data?.error || 'Código no válido o expirado.', { id: tid });
       }
