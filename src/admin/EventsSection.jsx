@@ -1,3 +1,4 @@
+import { askConfirm } from './dialog.js';
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { ui, Icons, kubaBorder } from './adminStyles';
@@ -79,7 +80,7 @@ export default function EventsSection({ apiHeaders }) {
     const confirmMsg = newStatus === 'deleted'
       ? '¿Purgar la temporada actual sin dejar rastro?'
       : '¿Cerrar el ciclo de temporada y registrar a los campeones?';
-    if (!window.confirm(confirmMsg)) return;
+    if (!await askConfirm(confirmMsg)) return;
 
     const tid = toast.loading('Sobreescribiendo protocolos de temporada...');
     try {
