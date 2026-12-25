@@ -327,13 +327,30 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
     }
 
     if (action === 'admin-get-withdrawals') {
-        const { data: withdrawals, error } = await supabase
-            .from('withdrawals')
-            .select('*')
-            .in('status', ['pending', 'manual_review'])
-            .order('created_at', { ascending: false });
+        const filter = reqBody?.filter || 'pending';
+        let query = supabase.from('withdrawals').select('*').order('created_at', { ascending: false }).limit(100);
+        if (filter === 'completed') query = query.eq('status', 'completed');
+        else if (filter === 'rejected') query = query.not('status', 'in', '(pending,manual_review,processing,completed)');
+        else query = query.in('status', ['pending', 'manual_review']);
+        const { data: withdrawals, error } = await query;
         if (error) return { status: 500, body: { success: false, error: error.message } };
-        return { status: 200, body: { success: true, withdrawals: withdrawals || [] } };
+
+        // Marca cuentas que comparten dispositivo o IP con otras
+        const ids = [...new Set((withdrawals || []).map(w => w.user_id))];
+        const { data: owners } = await supabase.from('users').select('id, username, device_id, last_ip').in('id', ids);
+        const shared = async (field) => {
+            const values = [...new Set((owners || []).map(u => u[field]).filter(Boolean))];
+            if (!values.length) return {};
+            const { data } = await supabase.from('users').select(field).in(field, values).limit(1000);
+            return (data || []).reduce((map, row) => ({ ...map, [row[field]]: (map[row[field]] || 0) + 1 }), {});
+        };
+        const [devices, ips] = await Promise.all([shared('device_id'), shared('last_ip')]);
+        const byId = Object.fromEntries((owners || []).map(u => [u.id, u]));
+        const list = (withdrawals || []).map(w => {
+            const u = byId[w.user_id] || {};
+            return { ...w, username: u.username || '', sameDevice: (devices[u.device_id] || 1) - 1, sameIp: (ips[u.last_ip] || 1) - 1 };
+        });
+        return { status: 200, body: { success: true, withdrawals: list } };
     }
 
     if (action === 'admin-approve-withdrawal') {
