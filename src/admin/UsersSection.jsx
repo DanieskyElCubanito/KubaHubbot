@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { ui, Icons } from './adminStyles';
+import UserFicha from './UserFicha.jsx';
 
 export default function UsersSection({ apiHeaders, cupRate = 300 }) {
   const [searchId, setSearchId] = useState('');
@@ -10,7 +11,7 @@ export default function UsersSection({ apiHeaders, cupRate = 300 }) {
   const [sorteoAmount, setSorteoAmount] = useState('');
 
   const handleSearchUser = async () => {
-    if (!searchId) return toast.error('Introduce un ID de jugador');
+    if (!searchId) return toast.error('Introduce un ID o @usuario');
     const tid = toast.loading('Rastreando jugador...');
     try {
       const res = await fetch('/api', {
@@ -130,7 +131,7 @@ export default function UsersSection({ apiHeaders, cupRate = 300 }) {
       <h3 style={{ margin: '0 0 12px 0', fontSize: '15px', fontWeight: '800', color: '#F1F5F9' }}>Control de Jugadores & Premios</h3>
       <span style={ui.label}>ID de Usuario</span>
       <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-        <input type="number" placeholder="Ej. 8968109534" style={{ ...ui.input, marginBottom: 0, flex: 1 }} value={searchId} onChange={(e) => setSearchId(e.target.value)} />
+        <input type="text" placeholder="ID o @usuario" style={{ ...ui.input, marginBottom: 0, flex: 1 }} value={searchId} onChange={(e) => setSearchId(e.target.value)} />
         <button type="button" onClick={handleSearchUser} style={{ ...ui.btn, width: 'auto', padding: '0 16px' }}>{Icons.search}</button>
       </div>
 
@@ -166,6 +167,7 @@ export default function UsersSection({ apiHeaders, cupRate = 300 }) {
           </button>
         </div>
       )}
+      {foundUser?.ficha && <UserFicha user={foundUser} cupRate={cupRate} />}
     </div>
   );
 }
