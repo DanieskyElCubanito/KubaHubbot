@@ -181,9 +181,32 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
     if (action === 'admin-search-user') {
         const searchTarget = String(reqBody?.targetId || '').trim();
         if (!searchTarget) return { status: 400, body: { success: false, error: 'ID inválido.' } };
-        const { data: foundUser, error } = await supabase.from('users').select('*').eq('id', searchTarget).maybeSingle();
+        // Admite ID numérico o @usuario
+        const name = searchTarget.replace(/^@/, '');
+        const query = supabase.from('users').select('*');
+        const { data: found, error } = /^\d+$/.test(searchTarget)
+            ? await query.eq('id', searchTarget).limit(1)
+            : await query.ilike('username', name.replace(/[\\%_]/g, '\\$&')).limit(1);
         if (error) return { status: 500, body: { success: false, error: error.message } };
-        return { status: 200, body: { success: !!foundUser, user: foundUser } };
+        const foundUser = found?.[0];
+        if (!foundUser) return { status: 200, body: { success: false } };
+
+        const own = (table, max) => supabase.from(table).select('*').eq('user_id', foundUser.id)
+            .order('created_at', { ascending: false }).limit(max);
+        const [history, withdrawals, codes, referrals] = await Promise.all([
+            own('history_logs', 20),
+            own('withdrawals', 10),
+            supabase.from('promo_redemptions').select('code').eq('user_id', foundUser.id).limit(30),
+            supabase.from('users').select('id, username', { count: 'exact' }).eq('referred_by', foundUser.id).limit(20)
+        ]);
+        foundUser.ficha = {
+            history: history.data || [],
+            withdrawals: withdrawals.data || [],
+            codes: codes.data || [],
+            referrals: referrals.data || [],
+            referralCount: referrals.count || 0
+        };
+        return { status: 200, body: { success: true, user: foundUser } };
     }
 
     if (action === 'admin-update-user') {
