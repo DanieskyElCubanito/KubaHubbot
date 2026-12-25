@@ -1,3 +1,4 @@
+import { askConfirm, askText } from './dialog.js';
 import { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { ui, Icons, kubaBorder, isCupWithdrawal } from './adminStyles';
@@ -83,7 +84,7 @@ export default function WithdrawalsSection({ apiHeaders }) {
       setCupProof({ base64: '', fileName: '', preview: '' });
       return;
     }
-    if (!window.confirm('¿Confirmas la liquidación de estos activos hacia la billetera del usuario?')) return;
+    if (!await askConfirm('¿Confirmas la liquidación de estos activos hacia la billetera del usuario?')) return;
     await submitWithdrawalApproval(w.id, null);
   };
 
@@ -95,7 +96,7 @@ export default function WithdrawalsSection({ apiHeaders }) {
   };
 
   const handleRejectWithdrawal = async (withdrawalId) => {
-    const reason = window.prompt('Motivo de la retención (visible para el jugador):');
+    const reason = await askText('Motivo de la retención (visible para el jugador):');
     if (reason === null) return;
     const tid = toast.loading('Aplicando retención...');
     try {
