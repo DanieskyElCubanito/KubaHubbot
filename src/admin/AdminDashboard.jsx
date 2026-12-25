@@ -6,6 +6,7 @@ import WithdrawalsSection from './WithdrawalsSection.jsx';
 import ConfigSection from './ConfigSection.jsx';
 import UsersSection from './UsersSection.jsx';
 import TasksBroadcastSection from './TasksBroadcastSection.jsx';
+import SummarySection from './SummarySection.jsx';
 import PromoSection from './PromoSection.jsx';
 import EventsSection from './EventsSection.jsx';
 
@@ -51,7 +52,7 @@ const exitBtnStyle = {
 };
 
 export default function AdminDashboard({ onExitAdmin }) {
-  const [adminTab, setAdminTab] = useState('withdrawals');
+  const [adminTab, setAdminTab] = useState('summary');
   const [stats, setStats] = useState({ users: 0, tasks: 0 });
   const [cupRate, setCupRate] = useState(300);
 
@@ -159,6 +160,7 @@ export default function AdminDashboard({ onExitAdmin }) {
       </div>
 
       <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', background: '#090F17', padding: '5px', borderRadius: '14px', border: kubaBorder, marginBottom: '14px' }}>
+        <button type="button" onClick={() => setAdminTab('summary')} style={navBtnStyle(adminTab === 'summary')}>Resumen</button>
         <button type="button" onClick={() => setAdminTab('withdrawals')} style={navBtnStyle(adminTab === 'withdrawals')}>Retiros</button>
         <button type="button" onClick={() => setAdminTab('config')} style={navBtnStyle(adminTab === 'config')}>Sistema</button>
         <button type="button" onClick={() => setAdminTab('users')} style={navBtnStyle(adminTab === 'users')}>Usuarios</button>
@@ -167,6 +169,7 @@ export default function AdminDashboard({ onExitAdmin }) {
         <button type="button" onClick={() => setAdminTab('promos')} style={navBtnStyle(adminTab === 'promos')}>Códigos</button>
       </div>
 
+      {adminTab === 'summary' && <SummarySection apiHeaders={apiHeaders} cupRate={cupRate} />}
       {adminTab === 'withdrawals' && <WithdrawalsSection apiHeaders={apiHeaders} />}
       {adminTab === 'config' && <ConfigSection apiHeaders={apiHeaders} />}
       {adminTab === 'users' && <UsersSection apiHeaders={apiHeaders} cupRate={cupRate} />}
