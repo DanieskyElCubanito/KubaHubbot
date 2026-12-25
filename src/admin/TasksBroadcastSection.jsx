@@ -1,3 +1,4 @@
+import { askConfirm } from './dialog.js';
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { ui, Icons, kubaBorder } from './adminStyles';
@@ -39,7 +40,7 @@ export default function TasksBroadcastSection({ apiHeaders, onRefreshStats }) {
   }, []);
 
   const handleDeleteTask = async (taskId) => {
-    if (!window.confirm('¿Seguro que deseas purgar esta misión del radar? El capital restante volverá a la bóveda del creador.')) return;
+    if (!await askConfirm('¿Seguro que deseas purgar esta misión del radar? El capital restante volverá a la bóveda del creador.')) return;
     const tid = toast.loading('Ejecutando eliminación táctica...');
     try {
       const res = await fetch('/api', {
@@ -115,7 +116,7 @@ export default function TasksBroadcastSection({ apiHeaders, onRefreshStats }) {
       .map((b) => ({ text: b.text.trim(), url: b.url.trim(), style: b.style || '' }))
       .filter((b) => b.text || b.url);
     if (buttons.some((b) => !b.text || !/^https:\/\//.test(b.url))) return toast.error('Cada botón necesita texto y una URL que empiece por https://');
-    if (!window.confirm('¿Enviar este mensaje a TODOS los jugadores? No se puede deshacer.')) return;
+    if (!await askConfirm('¿Enviar este mensaje a TODOS los jugadores? No se puede deshacer.')) return;
 
     setBcSending(true);
     let offset = 0, sent = 0, failed = 0, done = false, guard = 0;
