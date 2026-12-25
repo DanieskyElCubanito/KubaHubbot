@@ -8,14 +8,16 @@ export default function WithdrawalsSection({ apiHeaders }) {
   const [approvingId, setApprovingId] = useState(null);
   const [cupProof, setCupProof] = useState({ base64: '', fileName: '', preview: '' });
   const proofInputRef = useRef(null);
+  const [filter, setFilter] = useState('pending');
+  const [search, setSearch] = useState('');
 
-  const loadPendingWithdrawals = async () => {
+  const loadPendingWithdrawals = async (status = filter) => {
     setLoadingWithdrawals(true);
     try {
       const res = await fetch('/api', {
         method: 'POST',
         headers: apiHeaders,
-        body: JSON.stringify({ action: 'admin-get-withdrawals' })
+        body: JSON.stringify({ action: 'admin-get-withdrawals', filter: status })
       });
       const data = await res.json();
       if (data.success) setPendingWithdrawals(data.withdrawals || []);
@@ -25,8 +27,13 @@ export default function WithdrawalsSection({ apiHeaders }) {
   };
 
   useEffect(() => {
-    loadPendingWithdrawals();
-  }, []);
+    loadPendingWithdrawals(filter);
+  }, [filter]);
+
+  const text = search.trim().replace(/^@/, '').toLowerCase();
+  const visible = pendingWithdrawals.filter((w) =>
+    [w.user_id, w.username, w.wallet_address].some((v) => String(v || '').toLowerCase().includes(text))
+  );
 
   const handleProofFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -113,10 +120,10 @@ export default function WithdrawalsSection({ apiHeaders }) {
   return (
     <div style={ui.card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-        <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F1F5F9' }}>Extracciones en Cola</h3>
+        <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800', color: '#F1F5F9' }}>Retiros</h3>
         <button
           type="button"
-          onClick={loadPendingWithdrawals}
+          onClick={() => loadPendingWithdrawals()}
           style={{ background: '#090F17', border: kubaBorder, borderRadius: '9px', padding: '6px', cursor: 'pointer', display: 'inline-flex' }}
         >
           {Icons.refresh}
@@ -125,20 +132,31 @@ export default function WithdrawalsSection({ apiHeaders }) {
 
       <input ref={proofInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleProofFileChange} />
 
+      <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+        {[['pending', 'Pendientes'], ['completed', 'Pagados'], ['rejected', 'Denegados']].map(([id, label]) => (
+          <button key={id} type="button" onClick={() => setFilter(id)}
+            style={{ ...(filter === id ? ui.btn : ui.btnDark), flex: 1, padding: 8, fontSize: 11 }}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <input type="text" placeholder="Buscar por ID, @usuario o destino" value={search}
+        onChange={(e) => setSearch(e.target.value)} style={{ ...ui.input, marginBottom: 10 }} />
+
       {loadingWithdrawals ? (
         <div style={{ textAlign: 'center', fontSize: '12px', color: '#94A3B8' }}>Rastreando peticiones...</div>
-      ) : pendingWithdrawals.length === 0 ? (
-        <div style={{ textAlign: 'center', fontSize: '12px', color: '#94A3B8' }}>No hay solicitudes pendientes.</div>
+      ) : visible.length === 0 ? (
+        <div style={{ textAlign: 'center', fontSize: '12px', color: '#94A3B8' }}>No hay retiros aquí.</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '460px', overflowY: 'auto' }}>
-          {pendingWithdrawals.map((w) => {
+          {visible.map((w) => {
             const isCup = isCupWithdrawal(w);
             const isApprovingThis = approvingId === w.id;
             return (
               <div key={w.id} style={ui.subBox}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
                   <span style={{ fontSize: '12px', color: '#F1F5F9', fontWeight: '800' }}>
-                    ID: {w.user_id} · <span style={{ color: '#38BDF8' }}>{isCup ? 'CUP' : (w.method || 'TON').toUpperCase()}</span>
+                    {w.username ? `@${w.username}` : `ID: ${w.user_id}`} · <span style={{ color: '#38BDF8' }}>{isCup ? 'CUP' : (w.method || 'TON').toUpperCase()}</span>
                   </span>
                   <span style={{ fontSize: '13px', color: '#38BDF8', fontWeight: '900' }}>
                     {isCup && w.net_cup != null ? `${Number(w.net_cup).toFixed(2)} $CUP` : `${w.amount} USDT`}
@@ -151,7 +169,18 @@ export default function WithdrawalsSection({ apiHeaders }) {
                   )}
                 </div>
 
-                {isApprovingThis && isCup ? (
+                {(w.sameDevice > 0 || w.sameIp > 0) && (
+                  <div style={{ fontSize: 11, color: '#FBBF24', marginBottom: 8 }}>
+                    ⚠️ {w.sameDevice > 0 && `${w.sameDevice} cuenta(s) más en el mismo dispositivo. `}
+                    {w.sameIp > 0 && `${w.sameIp} cuenta(s) más con la misma IP.`}
+                  </div>
+                )}
+
+                {!['pending', 'manual_review'].includes(w.status) ? (
+                  <div style={{ fontSize: 11, color: '#94A3B8' }}>
+                    {new Date(w.created_at).toLocaleString()} · {w.status}
+                  </div>
+                ) : isApprovingThis && isCup ? (
                   <div style={{ background: '#0D1520', border: kubaBorder, borderRadius: '12px', padding: '10px', marginBottom: '10px' }}>
                     <div style={{ fontSize: '11px', fontWeight: '800', color: '#38BDF8', marginBottom: '8px' }}>
                       CAPTURA SMS PAGOS MÓVIL
