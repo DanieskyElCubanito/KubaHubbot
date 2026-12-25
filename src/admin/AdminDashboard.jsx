@@ -51,6 +51,16 @@ const exitBtnStyle = {
   letterSpacing: '0.4px'
 };
 
+const TABS = [
+  ['summary', '📊', 'Resumen'],
+  ['withdrawals', '💸', 'Retiros'],
+  ['users', '👥', 'Usuarios'],
+  ['tasks', '🎯', 'Misiones'],
+  ['events', '🏆', 'Eventos'],
+  ['promos', '🎟️', 'Códigos'],
+  ['config', '⚙️', 'Sistema']
+];
+
 export default function AdminDashboard({ onExitAdmin }) {
   const [adminTab, setAdminTab] = useState('summary');
   const [stats, setStats] = useState({ users: 0, tasks: 0 });
@@ -159,14 +169,13 @@ export default function AdminDashboard({ onExitAdmin }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', background: '#090F17', padding: '5px', borderRadius: '14px', border: kubaBorder, marginBottom: '14px' }}>
-        <button type="button" onClick={() => setAdminTab('summary')} style={navBtnStyle(adminTab === 'summary')}>Resumen</button>
-        <button type="button" onClick={() => setAdminTab('withdrawals')} style={navBtnStyle(adminTab === 'withdrawals')}>Retiros</button>
-        <button type="button" onClick={() => setAdminTab('config')} style={navBtnStyle(adminTab === 'config')}>Sistema</button>
-        <button type="button" onClick={() => setAdminTab('users')} style={navBtnStyle(adminTab === 'users')}>Usuarios</button>
-        <button type="button" onClick={() => setAdminTab('tasks')} style={navBtnStyle(adminTab === 'tasks')}>Misiones</button>
-        <button type="button" onClick={() => setAdminTab('events')} style={navBtnStyle(adminTab === 'events')}>Eventos</button>
-        <button type="button" onClick={() => setAdminTab('promos')} style={navBtnStyle(adminTab === 'promos')}>Códigos</button>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, background: '#090F17', padding: 5, borderRadius: 14, border: kubaBorder, marginBottom: 14 }}>
+        {TABS.map(([id, icon, label]) => (
+          <button key={id} type="button" onClick={() => setAdminTab(id)} style={{ ...navBtnStyle(adminTab === id), minWidth: 0 }}>
+            <div style={{ fontSize: 18, marginBottom: 3 }}>{icon}</div>
+            {label}
+          </button>
+        ))}
       </div>
 
       {adminTab === 'summary' && <SummarySection apiHeaders={apiHeaders} cupRate={cupRate} />}
