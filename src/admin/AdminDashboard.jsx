@@ -6,6 +6,7 @@ import WithdrawalsSection from './WithdrawalsSection.jsx';
 import ConfigSection from './ConfigSection.jsx';
 import UsersSection from './UsersSection.jsx';
 import TasksBroadcastSection from './TasksBroadcastSection.jsx';
+import WalletSection from './WalletSection.jsx';
 import SummarySection from './SummarySection.jsx';
 import PromoSection from './PromoSection.jsx';
 import EventsSection from './EventsSection.jsx';
@@ -180,6 +181,7 @@ export default function AdminDashboard({ onExitAdmin }) {
 
       {adminTab === 'summary' && <SummarySection apiHeaders={apiHeaders} cupRate={cupRate} />}
       {adminTab === 'withdrawals' && <WithdrawalsSection apiHeaders={apiHeaders} />}
+      {adminTab === 'config' && <WalletSection apiHeaders={apiHeaders} />}
       {adminTab === 'config' && <ConfigSection apiHeaders={apiHeaders} />}
       {adminTab === 'users' && <UsersSection apiHeaders={apiHeaders} cupRate={cupRate} />}
       {adminTab === 'tasks' && <TasksBroadcastSection apiHeaders={apiHeaders} onRefreshStats={loadStats} />}
