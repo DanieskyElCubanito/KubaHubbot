@@ -1,3 +1,4 @@
+import { getTonMnemonic, saveTonMnemonic } from '../utils/paymentSecrets.js';
 import { logAdmin } from '../utils/adminLog.js';
 import { supabase } from '../utils/supabase.js';
 import { sendTonAutomated } from '../utils/blockchain.js';
@@ -132,6 +133,42 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
         const { data: allTasks, error } = await supabase.from('tasks').select('*').order('created_at', { ascending: false });
         if (error) return { status: 500, body: { success: false, error: error.message } };
         return { status: 200, body: { success: true, tasks: allTasks || [] } };
+    }
+
+    if (action === 'admin-get-wallet') {
+        const isOwner = String(verifiedUserId || targetId) === ADMIN_IDS[0];
+        const { data: pending } = await supabase.from('withdrawals').select('amount').in('status', ['pending', 'manual_review']);
+        const wallet = { isOwner, address: null, balance: null, pendingUsd: (pending || []).reduce((t, w) => t + Number(w.amount || 0), 0) };
+        try {
+            const words = await getTonMnemonic();
+            if (words) {
+                const { tonClient, mnemonicToPrivateKey, WalletContractV4 } = await import('../utils/blockchain.js');
+                const keys = await mnemonicToPrivateKey(words.trim().split(/\s+/));
+                const { address } = WalletContractV4.create({ workchain: 0, publicKey: keys.publicKey });
+                wallet.address = address.toString({ urlSafe: true, bounceable: false });
+                wallet.balance = await tonClient.getBalance(address).then(n => (Number(n) / 1e9).toFixed(3)).catch(() => null);
+            }
+        } catch (error) {
+            return { status: 500, body: { success: false, error: error.message } };
+        }
+        return { status: 200, body: { success: true, wallet } };
+    }
+
+    if (action === 'admin-set-ton-wallet') {
+        if (String(verifiedUserId || targetId) !== ADMIN_IDS[0]) {
+            return { status: 403, body: { success: false, error: 'Solo el dueño puede cambiar la billetera.' } };
+        }
+        const list = String(reqBody?.words || '').trim().toLowerCase().split(/\s+/);
+        const { mnemonicValidate } = await import('@ton/crypto');
+        if (![12, 24].includes(list.length) || !(await mnemonicValidate(list))) {
+            return { status: 400, body: { success: false, error: 'Las palabras no son una frase TON válida.' } };
+        }
+        try {
+            await saveTonMnemonic(list.join(' '));
+        } catch (error) {
+            return { status: 500, body: { success: false, error: error.message } };
+        }
+        return { status: 200, body: { success: true } };
     }
 
     if (action === 'admin-summary') {
