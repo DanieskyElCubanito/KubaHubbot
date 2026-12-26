@@ -1,3 +1,4 @@
+import { getTonMnemonic } from './paymentSecrets.js';
 import { TonClient, WalletContractV4, internal } from '@ton/ton'; 
 import { mnemonicNew, mnemonicToPrivateKey } from '@ton/crypto';
 import { ethers } from 'ethers';
@@ -72,8 +73,8 @@ export async function sweepUsdtAutomated(derivedWallet, usdtAmountWei, destinati
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function sendTonAutomated(destinationAddress, usdtAmount) {
-  const mnemonic = process.env.MASTER_WALLET_MNEMONIC; 
-  if (!mnemonic) throw new Error("Falta la variable MASTER_WALLET_MNEMONIC en Vercel.");
+  const mnemonic = await getTonMnemonic();
+  if (!mnemonic) throw new Error("Configura la billetera de retiros en el panel.");
 
   const tonPrice = await getTonPrice();
   const tonAmount = Number(usdtAmount) / Number(tonPrice); 
