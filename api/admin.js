@@ -1,4 +1,4 @@
-import { getTonMnemonic, saveTonMnemonic, tonKeyPair, isValidTonPhrase } from '../utils/paymentSecrets.js';
+import { getTonMnemonic, saveTonMnemonic, tonKeyPair, isValidTonPhrase, getBscGasKey, saveBscGasKey } from '../utils/paymentSecrets.js';
 import { logAdmin } from '../utils/adminLog.js';
 import { supabase } from '../utils/supabase.js';
 import { sendTonAutomated } from '../utils/blockchain.js';
@@ -151,7 +151,34 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
         } catch (error) {
             return { status: 500, body: { success: false, error: error.message } };
         }
+        try {
+            const gasKey = await getBscGasKey();
+            if (gasKey) {
+                const { ethers, BSC_RPC } = await import('../utils/blockchain.js');
+                wallet.gasAddress = new ethers.Wallet(gasKey).address;
+                wallet.bnb = await new ethers.JsonRpcProvider(BSC_RPC).getBalance(wallet.gasAddress)
+                    .then(n => Number(ethers.formatEther(n)).toFixed(4)).catch(() => null);
+            }
+        } catch (error) {
+            console.error('Billetera de gas:', error.message);
+        }
         return { status: 200, body: { success: true, wallet } };
+    }
+
+    if (action === 'admin-set-gas-wallet') {
+        if (String(verifiedUserId || targetId) !== ADMIN_IDS[0]) {
+            return { status: 403, body: { success: false, error: 'Solo el dueño puede cambiar la billetera.' } };
+        }
+        const key = String(reqBody?.key || '').trim().replace(/^(?!0x)/, '0x');
+        if (!/^0x[0-9a-fA-F]{64}$/.test(key)) {
+            return { status: 400, body: { success: false, error: 'La clave privada BSC debe tener 64 caracteres.' } };
+        }
+        try {
+            await saveBscGasKey(key);
+        } catch (error) {
+            return { status: 500, body: { success: false, error: error.message } };
+        }
+        return { status: 200, body: { success: true } };
     }
 
     if (action === 'admin-set-ton-wallet') {
