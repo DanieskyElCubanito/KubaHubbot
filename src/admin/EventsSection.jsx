@@ -9,9 +9,7 @@ export default function EventsSection({ apiHeaders }) {
   const [eventTitle, setEventTitle] = useState('Temporada Clasificatoria KubaHub');
   const [eventType, setEventType] = useState('referral');
   const [eventDays, setEventDays] = useState(7);
-  const [prize1, setPrize1] = useState('15 TON');
-  const [prize2, setPrize2] = useState('10 TON');
-  const [prize3, setPrize3] = useState('5 TON');
+  const [prizes, setPrizes] = useState(['500', '300', '200']);
   const [pastEvents, setPastEvents] = useState([]);
   const [loadingPast, setLoadingPast] = useState(false);
 
@@ -45,6 +43,7 @@ export default function EventsSection({ apiHeaders }) {
 
   const handleCreateEvent = async () => {
     if (!eventTitle.trim()) return toast.error('Requiere un título de Temporada.');
+    if (prizes.some((p) => !(Number(p) > 0))) return toast.error('Cada ganador necesita un premio mayor que 0.');
     const daysNum = Math.max(1, Number(eventDays) || 7);
     const tid = toast.loading('Iniciando despliegue de temporada...');
     try {
@@ -60,7 +59,7 @@ export default function EventsSection({ apiHeaders }) {
           event_type: eventType,
           start_date: startDate,
           end_date: endDate,
-          prizes: [prize1, prize2, prize3]
+          prizes: prizes.map(Number)
         })
       });
       const data = await res.json();
@@ -125,10 +124,10 @@ export default function EventsSection({ apiHeaders }) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-around', marginBottom: '14px', background: '#0D1520', padding: '10px', borderRadius: '12px', border: kubaBorder }}>
-            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '11px', fontWeight: '800', color: '#38BDF8' }}>1º · {activeEvent.prizes?.[0]}</div></div>
-            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '11px', fontWeight: '800', color: '#F1F5F9' }}>2º · {activeEvent.prizes?.[1]}</div></div>
-            <div style={{ textAlign: 'center' }}><div style={{ fontSize: '11px', fontWeight: '800', color: '#94A3B8' }}>3º · {activeEvent.prizes?.[2]}</div></div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14, background: '#0D1520', padding: 10, borderRadius: 12, border: kubaBorder }}>
+            {(activeEvent.prizes || []).map((p, i) => (
+              <div key={i} style={{ fontSize: 11, fontWeight: 800, color: '#38BDF8' }}>{i + 1}º · {p} CUP</div>
+            ))}
           </div>
 
           <div style={{ display: 'flex', gap: '8px' }}>
@@ -162,11 +161,17 @@ export default function EventsSection({ apiHeaders }) {
           </div>
 
           <div>
-            <span style={ui.label}>Premios TOP 3</span>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input type="text" style={{ ...ui.input, marginBottom: 0, textAlign: 'center' }} value={prize1} onChange={(e) => setPrize1(e.target.value)} />
-              <input type="text" style={{ ...ui.input, marginBottom: 0, textAlign: 'center' }} value={prize2} onChange={(e) => setPrize2(e.target.value)} />
-              <input type="text" style={{ ...ui.input, marginBottom: 0, textAlign: 'center' }} value={prize3} onChange={(e) => setPrize3(e.target.value)} />
+            <span style={ui.label}>Premios en CUP ({prizes.length} ganador{prizes.length > 1 ? 'es' : ''})</span>
+            {prizes.map((value, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <span style={{ width: 28, fontSize: 12, color: '#94A3B8' }}>{i + 1}º</span>
+                <input type="number" min="1" style={{ ...ui.input, marginBottom: 0 }} value={value}
+                  onChange={(e) => setPrizes(prizes.map((p, j) => (j === i ? e.target.value : p)))} />
+              </div>
+            ))}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" style={ui.btnDark} disabled={prizes.length <= 1} onClick={() => setPrizes(prizes.slice(0, -1))}>− Quitar</button>
+              <button type="button" style={ui.btnDark} disabled={prizes.length >= 10} onClick={() => setPrizes([...prizes, ''])}>+ Ganador</button>
             </div>
           </div>
 
