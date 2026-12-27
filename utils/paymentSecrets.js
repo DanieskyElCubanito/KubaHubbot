@@ -1,3 +1,5 @@
+import { createHash, createHmac, pbkdf2Sync } from 'crypto';
+import { keyPairFromSeed, mnemonicToPrivateKey, mnemonicValidate, mnemonicWordList } from '@ton/crypto';
 import { supabase } from './supabase.js';
 import { encryptText, decryptText } from './security.js';
 
@@ -17,4 +19,40 @@ export async function saveTonMnemonic(words) {
   const { error } = await supabase.from('payment_secrets')
     .upsert({ name: 'ton_wallet', value, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
+}
+
+// Frase de 12 o 24 palabras estándar (BIP39), como la de las billeteras multimoneda
+function isBip39(list) {
+  if (![12, 24].includes(list.length)) return false;
+  const bits = list.map((w) => mnemonicWordList.indexOf(w));
+  if (bits.includes(-1)) return false;
+  const binary = bits.map((i) => i.toString(2).padStart(11, '0')).join('');
+  const size = (binary.length * 32) / 33;
+  const entropy = Buffer.from(binary.slice(0, size).match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const hash = createHash('sha256').update(entropy).digest()[0].toString(2).padStart(8, '0');
+  return hash.startsWith(binary.slice(size));
+}
+
+const clean = (words) => String(words || '').trim().toLowerCase().split(/\s+/);
+
+export async function isValidTonPhrase(words) {
+  const list = clean(words);
+  return isBip39(list) || (list.length === 24 && await mnemonicValidate(list));
+}
+
+export async function tonKeyPair(words) {
+  const list = clean(words);
+  // El formato propio de TON tiene prioridad
+  if (await mnemonicValidate(list) || !isBip39(list)) return mnemonicToPrivateKey(list);
+
+  // BIP39 + derivación SLIP-10, ruta m/44'/607'/0'
+  const seed = pbkdf2Sync(list.join(' '), 'mnemonic', 2048, 64, 'sha512');
+  let node = createHmac('sha512', 'ed25519 seed').update(seed).digest();
+  for (const index of [44, 607, 0]) {
+    const data = Buffer.alloc(37);
+    node.copy(data, 1, 0, 32);
+    data.writeUInt32BE(0x80000000 + index, 33);
+    node = createHmac('sha512', node.subarray(32)).update(data).digest();
+  }
+  return keyPairFromSeed(node.subarray(0, 32));
 }
