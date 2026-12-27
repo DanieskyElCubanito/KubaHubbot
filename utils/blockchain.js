@@ -1,4 +1,4 @@
-import { getTonMnemonic } from './paymentSecrets.js';
+import { getTonMnemonic, tonKeyPair } from './paymentSecrets.js';
 import { TonClient, WalletContractV4, internal } from '@ton/ton'; 
 import { mnemonicNew, mnemonicToPrivateKey } from '@ton/crypto';
 import { ethers } from 'ethers';
@@ -81,8 +81,7 @@ export async function sendTonAutomated(destinationAddress, usdtAmount) {
 
   const amountInNano = BigInt(Math.floor(tonAmount * 1000000000));
 
-  const mnemonics = mnemonic.split(" ");
-  const keyPair = await mnemonicToPrivateKey(mnemonics);
+  const keyPair = await tonKeyPair(mnemonic);
   const wallet = WalletContractV4.create({ workchain: 0, publicKey: keyPair.publicKey });
   const contract = tonClient.open(wallet);
   const seqno = await contract.getSeqno();
