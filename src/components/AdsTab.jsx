@@ -57,7 +57,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
   const [editingTask, setEditingTask] = useState(null);
   const [originalReward, setOriginalReward] = useState(0.001);
   const [remainingCompletions, setRemainingCompletions] = useState(0);
-  const [liveGramUsd, setLiveGramUsd] = useState(5.00);
+  const [liveGramUsd, setLiveGramUsd] = useState(null);
 
   const depositBalanceUsdt = Number(userData?.deposit_balance || 0);
   const apiHeaders = { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': WebApp.initData || '' };
@@ -88,9 +88,13 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
   }, []);
 
   useEffect(() => {
-    fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd')
+    fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || '' },
+      body: JSON.stringify({ action: 'get-gram-price' })
+    })
       .then(r => r.json())
-      .then(d => { if (d['the-open-network']?.usd) setLiveGramUsd(d['the-open-network'].usd); })
+      .then(d => { if (d.success) setLiveGramUsd(d.price); })
       .catch(() => {});
   }, []);
 
@@ -452,6 +456,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
     setIsGenerating(true);
     const tid = toast.loading('Iniciando conexión...');
     try {
+      if (rechargeMethod !== 'usdt' && !liveGramUsd) throw new Error('Sin cotización de GRAM. Inténtalo de nuevo.');
       const amt = rechargeMethod === 'usdt' ? rechargeAmount : (rechargeAmount / liveGramUsd).toFixed(2);
       const res = await fetch('/api', {
         method: 'POST',
@@ -466,7 +471,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
         setCheckoutView(true);
       }
     } catch (e) {
-      toast.error('Sin respuesta del nodo.', { id: tid });
+      toast.error(e.message || 'Sin respuesta del nodo.', { id: tid });
     } finally {
       setIsGenerating(false);
     }
