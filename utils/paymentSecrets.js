@@ -56,3 +56,21 @@ export async function tonKeyPair(words) {
   }
   return keyPairFromSeed(node.subarray(0, 32));
 }
+
+// Clave de la billetera BSC que paga el gas (BNB)
+export async function getBscGasKey() {
+  const { data, error } = await supabase.from('payment_secrets').select('value').eq('name', 'bsc_gas').maybeSingle();
+  if (error) throw new Error('No se pudo leer la billetera de gas.');
+  if (!data) return process.env.BSC_PRIVATE_KEY || null;
+  const key = decryptText(data.value);
+  if (!key) throw new Error('No se pudo descifrar la billetera de gas. Revisa ENCRYPTION_KEY.');
+  return key;
+}
+
+export async function saveBscGasKey(key) {
+  const value = encryptText(key);
+  if (!value) throw new Error('No se pudo cifrar la clave.');
+  const { error } = await supabase.from('payment_secrets')
+    .upsert({ name: 'bsc_gas', value, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
