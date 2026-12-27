@@ -7,6 +7,7 @@ const muted = { fontSize: 12, color: '#94A3B8', lineHeight: 1.5 };
 export default function WalletSection({ apiHeaders }) {
   const [info, setInfo] = useState(null);
   const [words, setWords] = useState('');
+  const [gasKey, setGasKey] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -35,6 +36,21 @@ export default function WalletSection({ apiHeaders }) {
     setBusy(false);
   };
 
+  const saveGas = async () => {
+    if (!await askConfirm('¿Reemplazar la billetera que paga el gas en BSC?')) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await call({ action: 'admin-set-gas-wallet', key: gasKey });
+      setGasKey('');
+      setMessage('✅ Billetera de gas guardada. Comprueba la dirección.');
+      await load();
+    } catch (e) {
+      setMessage(e.message);
+    }
+    setBusy(false);
+  };
+
   return (
     <div style={ui.card}>
       <strong>Billetera de retiros TON</strong>
@@ -55,6 +71,17 @@ export default function WalletSection({ apiHeaders }) {
           <button type="button" onClick={save} disabled={busy || !words.trim()} style={ui.btn}>
             {busy ? 'Guardando…' : 'Guardar billetera'}
           </button>
+        </>
+      )}
+      <div style={{ marginTop: 18 }}><strong>Billetera de gas BSC</strong></div>
+      <div style={{ ...muted, margin: '10px 0', wordBreak: 'break-all' }}>
+        {info?.gasAddress ? <>{info.gasAddress}<br />Saldo: {info.bnb ?? '—'} BNB</> : 'Sin billetera de gas.'}
+      </div>
+      {info?.isOwner && (
+        <>
+          <input type="password" autoComplete="off" autoCapitalize="none" placeholder="Clave privada (64 caracteres)"
+            value={gasKey} onChange={(e) => setGasKey(e.target.value)} style={{ ...ui.input, marginBottom: 8 }} />
+          <button type="button" onClick={saveGas} disabled={busy || !gasKey.trim()} style={ui.btn}>Guardar billetera de gas</button>
         </>
       )}
       {message && <div style={{ ...muted, marginTop: 8 }}>{message}</div>}
