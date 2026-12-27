@@ -237,6 +237,14 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
         .maybeSingle()
     ]);
 
+    // Progreso de cada invitado hacia "activo" (3 misiones y 3 días de racha)
+    const ids = (lv1 || []).map((r) => r.id);
+    const [{ data: done }, { data: streaks }] = await Promise.all([
+      supabase.from('user_completed_tasks').select('user_id').in('user_id', ids).limit(1000),
+      supabase.from('history_logs').select('user_id').in('user_id', ids).like('title', '%Racha Diaria%').limit(1000)
+    ]);
+    const count = (rows, id) => (rows || []).filter((r) => String(r.user_id) === String(id)).length;
+
     const sysPercent =
       config?.ref_percent !== null && config?.ref_percent !== undefined
         ? Number(config.ref_percent)
@@ -262,7 +270,11 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
       body: {
         success: true,
         // No se envían datos privados de los referidos
-        referrals: (lv1 || []).map(({ device_id, last_ip, ...ref }) => ref),
+        referrals: (lv1 || []).map(({ device_id, last_ip, ...ref }) => {
+          const missions = count(done, ref.id);
+          const streakDays = count(streaks, ref.id);
+          return { ...ref, missions, streak_days: streakDays, is_active: missions >= 3 && streakDays >= 3 };
+        }),
         earnings: Number(dbUser?.referral_earnings ?? 0),
         sys_percent: sysPercent,
         sys_bonus_cup: sysBonusCup,
