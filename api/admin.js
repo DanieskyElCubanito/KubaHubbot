@@ -1,4 +1,4 @@
-import { getTonMnemonic, saveTonMnemonic } from '../utils/paymentSecrets.js';
+import { getTonMnemonic, saveTonMnemonic, tonKeyPair, isValidTonPhrase } from '../utils/paymentSecrets.js';
 import { logAdmin } from '../utils/adminLog.js';
 import { supabase } from '../utils/supabase.js';
 import { sendTonAutomated } from '../utils/blockchain.js';
@@ -142,8 +142,8 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
         try {
             const words = await getTonMnemonic();
             if (words) {
-                const { tonClient, mnemonicToPrivateKey, WalletContractV4 } = await import('../utils/blockchain.js');
-                const keys = await mnemonicToPrivateKey(words.trim().split(/\s+/));
+                const { tonClient, WalletContractV4 } = await import('../utils/blockchain.js');
+                const keys = await tonKeyPair(words);
                 const { address } = WalletContractV4.create({ workchain: 0, publicKey: keys.publicKey });
                 wallet.address = address.toString({ urlSafe: true, bounceable: false });
                 wallet.balance = await tonClient.getBalance(address).then(n => (Number(n) / 1e9).toFixed(3)).catch(() => null);
@@ -159,8 +159,7 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
             return { status: 403, body: { success: false, error: 'Solo el dueño puede cambiar la billetera.' } };
         }
         const list = String(reqBody?.words || '').trim().toLowerCase().split(/\s+/);
-        const { mnemonicValidate } = await import('@ton/crypto');
-        if (![12, 24].includes(list.length) || !(await mnemonicValidate(list))) {
+        if (!(await isValidTonPhrase(list.join(' ')))) {
             return { status: 400, body: { success: false, error: 'Las palabras no son una frase TON válida.' } };
         }
         try {
