@@ -188,9 +188,7 @@ export default function AdsWizard({ props }) {
                   <button type="button" onClick={() => copyWallet(tempWallet)} style={{ ...ghostSlateBtn, flex: 1, color: '#F1F5F9' }}>COPIAR</button>
                   <button type="button" onClick={openTonkeeper} style={{ ...kubaBtn, flex: 1 }}>TONKEEPER</button>
                 </div>
-                <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={kubaBtn}>
-                  {isGenerating ? 'VERIFICANDO...' : 'CONFIRMAR PAGO'}
-                </button>
+                <div style={{ width: '100%', padding: 13, textAlign: 'center', fontSize: 12, color: '#38BDF8' }}>⏳ Esperando tu pago. Se acredita solo.</div>
               </>
             ) : (
               <>
@@ -207,9 +205,7 @@ export default function AdsWizard({ props }) {
                 <button type="button" onClick={() => copyWallet(tempWallet)} style={{ ...ghostSlateBtn, width: '100%', color: '#F1F5F9', marginBottom: '12px' }}>
                   COPIAR DIRECCIÓN
                 </button>
-                <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={kubaBtn}>
-                  {isGenerating ? 'VERIFICANDO...' : 'VALIDAR PAGO'}
-                </button>
+                <div style={{ width: '100%', padding: 13, textAlign: 'center', fontSize: 12, color: '#38BDF8' }}>⏳ Esperando tu pago. Se acredita solo.</div>
               </>
             )}
           </div>
