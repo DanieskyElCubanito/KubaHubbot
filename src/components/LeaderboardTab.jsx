@@ -248,7 +248,7 @@ export default function LeaderboardTab({ userData, t }) {
 
   const defaultPrizes = ['1er Lugar', '2do Lugar', '3er Lugar'];
   const prizeList = Array.isArray(activeEvent?.prizes) && activeEvent.prizes.length > 0
-    ? activeEvent.prizes
+    ? activeEvent.prizes.map((p) => (Number(p) > 0 ? `${p} CUP` : p))
     : defaultPrizes;
 
   return (
@@ -308,13 +308,18 @@ export default function LeaderboardTab({ userData, t }) {
             </div>
             <div style={{ textAlign: 'center', borderLeft: kubaBorder, borderRight: kubaBorder, padding: '0 18px' }}>
               <div style={{ fontSize: '22px' }}>🥈</div>
-              <div style={{ fontSize: '12px', color: '#F1F5F9', fontWeight: '800', marginTop: '4px' }}>{prizeList[1] || '2do Premio'}</div>
+              <div style={{ fontSize: '12px', color: '#F1F5F9', fontWeight: '800', marginTop: '4px' }}>{prizeList[1] || '—'}</div>
             </div>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '22px' }}>🥉</div>
-              <div style={{ fontSize: '12px', color: '#94A3B8', fontWeight: '800', marginTop: '4px' }}>{prizeList[2] || '3er Premio'}</div>
+              <div style={{ fontSize: '12px', color: '#94A3B8', fontWeight: '800', marginTop: '4px' }}>{prizeList[2] || '—'}</div>
             </div>
           </div>
+          {prizeList.length > 3 && (
+            <div style={{ fontSize: 11, color: '#94A3B8', textAlign: 'center', marginTop: 8 }}>
+              {prizeList.slice(3).map((p, i) => `${i + 4}º: ${p}`).join(' · ')}
+            </div>
+          )}
 
           {activeEvent.event_type === 'referral' && (
             <button
@@ -386,7 +391,7 @@ export default function LeaderboardTab({ userData, t }) {
                               </span>
                             )}
                           </div>
-                          {isTop3 && (
+                          {activeEvent && index < prizeList.length && (
                             <div style={{ color: '#38BDF8', fontSize: '10px', fontWeight: '700', marginTop: '3px', textTransform: 'uppercase' }}>
                               {(t?.('lb_securing') || 'Asegurando')} {prizeList[index]}
                             </div>
