@@ -1,7 +1,6 @@
 import { supabase } from '../utils/supabase.js';
 import { BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
 
-const FALLBACK_SWEEP_ADDRESS = 'UQBW9toUVg75NhhayTPW2RzMhHJxF1_BOKULqSYDZIvZBoIk';
 const DEFAULT_CUP_RATE = 1000;
 
 // 50 $TGM = 0.05 USD (1 USD = 1,000 $TGM)
@@ -234,7 +233,18 @@ export async function handleBankingActions(action, targetId, reqBody) {
             return { status: 400, body: { success: false, error: 'Monto de depósito inválido (mínimo 0.01).' } };
         }
 
-        const { mnemonicNew, mnemonicToPrivateKey, WalletContractV4 } = await import('../utils/blockchain.js');
+        const { data: master } = await supabase.from('system_settings').select('master_wallet_gram').eq('id', 1).maybeSingle();
+        if (!master?.master_wallet_gram?.trim()) {
+            return { status: 503, body: { success: false, error: 'Falta configurar la billetera TON que recibe los depósitos.' } };
+        }
+
+        const { mnemonicNew, mnemonicToPrivateKey, WalletContractV4, getTonPrice } = await import('../utils/blockchain.js');
+        let usdRate;
+        try {
+            usdRate = await getTonPrice();
+        } catch (e) {
+            return { status: 502, body: { success: false, error: e.message } };
+        }
         const { encryptText } = await import('../utils/security.js');
 
         const mnemonics = await mnemonicNew();
@@ -252,6 +262,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
             .insert([{
                 user_id: id,
                 expected_amount: round4(expectedAmt),
+                usd_rate: usdRate,
                 public_wallet: publicAddress,
                 encrypted_private_key: encryptedKey,
                 status: 'pending'
@@ -461,6 +472,9 @@ export async function handleBankingActions(action, targetId, reqBody) {
             return { status: 400, body: { success: false, error: 'Monto esperado inválido en la orden.' } };
         }
 
+        const usdRate = Number(intent.usd_rate);
+        if (!(usdRate > 0)) return { status: 400, body: { success: false, error: 'Orden antigua. Genera una nueva.' } };
+
         // 1. Reserva atómica del intent (pending -> processing)
         const { data: claimed, error: cError } = await supabase.rpc('claim_payment_intent', {
             p_intent_id: String(intent.id),
@@ -493,7 +507,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
             return { status: 502, body: { success: false, error: `Error de verificación en nodo TON: ${e.message}` } };
         }
 
-        const creditAmount = round4(expectedTon); // En USDT
+        const creditAmount = round4(expectedTon * usdRate); // TON convertidos a USD con la cotización de la orden
 
         // 3. Acreditación atómica en BD ANTES de barrer los fondos
         const { data: done, error: fError } = await supabase.rpc('finish_payment_intent', {
@@ -514,7 +528,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
             .eq('id', 1)
             .maybeSingle();
 
-        const targetSweepAddress = config?.master_wallet_gram?.trim() || FALLBACK_SWEEP_ADDRESS;
+        const targetSweepAddress = config?.master_wallet_gram?.trim();
 
         try {
             const { decryptText } = await import('../utils/security.js');
