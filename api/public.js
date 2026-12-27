@@ -59,6 +59,15 @@ export async function getGlobalStats() {
 }
 
 export async function handlePublicDataActions(action, targetId, reqBody) {
+  if (action === 'get-gram-price') {
+    try {
+      const { getTonPrice } = await import('../utils/blockchain.js');
+      return { status: 200, body: { success: true, price: await getTonPrice() } };
+    } catch (e) {
+      return { status: 502, body: { success: false, error: e.message } };
+    }
+  }
+
   if (action === 'get-global-stats') {
     const stats = await getGlobalStats();
     return { status: 200, body: { success: true, stats } };
