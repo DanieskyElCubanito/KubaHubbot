@@ -222,9 +222,9 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
 
   const enrichedReferrals = referralsList.map((ref) => {
     const isHuman = Boolean(ref.is_human);
-    const isBlocked = !isHuman || Boolean(ref.is_blocked) || Boolean(ref.banned);
+    const isBlocked = !isHuman || Boolean(ref.is_blocked) || Boolean(ref.is_banned);
     const childTotalUSDT = Number(ref.total_earnings || 0);
-    const isActive = !isBlocked && childTotalUSDT > 0 && childTotalUSDT >= minThresholdUsd;
+    const isActive = !isBlocked && Boolean(ref.is_active);
 
     let generatedTotalUSDT = sysPercent > 0 ? childTotalUSDT * (sysPercent / 100) : 0;
     if (isActive && sysBonusCup > 0 && cupRate > 0) {
@@ -477,6 +477,12 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
                       <span style={{ color: '#38BDF8', fontSize: '10px', fontWeight: '800', background: '#0D1520', padding: '4px 8px', borderRadius: '7px', border: kubaBorder }}>
                         PENDIENTE
                       </span>
+                    )}
+
+                    {!ref.isActive && !ref.isBlocked && (
+                      <div style={{ color: '#94A3B8', fontSize: '10px', marginTop: '6px' }}>
+                        Misiones {Math.min(ref.missions || 0, 3)}/3 · Racha {Math.min(ref.streak_days || 0, 3)}/3
+                      </div>
                     )}
 
                     {ref.isActive && (
