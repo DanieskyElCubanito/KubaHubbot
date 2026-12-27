@@ -77,6 +77,27 @@ export default async function handler(req, res) {
         return res.status(401).json({ success: false, error: 'No autorizado' });
     }
 
+    // Depósitos automáticos: acredita aunque el usuario haya cerrado la app
+    if (req.query?.job === 'deposits') {
+        const { handleBankingActions } = await import('./banking.js');
+        const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+        const { data: intents, error: qError } = await supabase.from('payment_intents')
+            .select('id, user_id, public_wallet').eq('status', 'pending').gte('created_at', since).limit(200);
+        if (qError) return res.status(500).json({ success: false, error: qError.message });
+
+        const started = Date.now();
+        let credited = 0;
+        // Orden aleatorio para que todas las órdenes tengan turno
+        for (const intent of (intents || []).sort(() => Math.random() - 0.5)) {
+            if (Date.now() - started > 7000) break;
+            const action = intent.public_wallet.startsWith('0x') ? 'verify-usdt-payment' : 'verify-crypto-payment';
+            const result = await handleBankingActions(action, String(intent.user_id), { intentId: intent.id })
+                .catch((e) => console.error('Depósito automático:', e.message));
+            if (result?.body?.success) credited++;
+        }
+        return res.status(200).json({ success: true, credited });
+    }
+
     // 1. EJECUTAR AUDITORÍA DE RETENCIÓN DE CANALES
     const penaltiesApplied = await runRetentionAudit();
 
