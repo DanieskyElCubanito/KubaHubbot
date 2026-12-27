@@ -17,14 +17,25 @@ export const USDT_BEP20_ADDRESS = "0x55d398326f99059fF775485246999027B3197955";
 // Exportamos las utilidades criptográficas para poder usarlas en el enrutador
 export { WalletContractV4, internal, mnemonicNew, mnemonicToPrivateKey, ethers };
 
+// Precio real de GRAM (antes Toncoin). Si una fuente falla se usa la siguiente; nunca se inventa
+const PRICE_SOURCES = [
+  ['https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd', d => d['the-open-network']?.usd],
+  ['https://www.okx.com/api/v5/market/ticker?instId=GRAM-USDT', d => d.data?.[0]?.last],
+  ['https://data-api.binance.vision/api/v3/ticker/price?symbol=GRAMUSDT', d => d.price]
+];
+
 export async function getTonPrice() {
-  try {
-    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd');
-    const data = await res.json();
-    return data['the-open-network']?.usd || 5.0;
-  } catch (e) { 
-    return 5.0; 
+  for (const [url, read] of PRICE_SOURCES) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
+      const price = res.ok ? Number(read(await res.json())) : 0;
+      if (price > 0) return price;
+      console.error('Sin cotización en', new URL(url).host, res.status);
+    } catch (e) {
+      console.error('Sin cotización en', new URL(url).host, e.message);
+    }
   }
+  throw new Error('No se pudo obtener la cotización de GRAM. Inténtalo en unos minutos.');
 }
 
 export function getDerivedUsdtWallet(userId) {
