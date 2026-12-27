@@ -478,7 +478,6 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
   };
 
   const handleVerifyPayment = async () => {
-    const tid = toast.loading('Confirmando inyección de liquidez...');
     try {
       const res = await fetch('/api', {
         method: 'POST',
@@ -487,19 +486,32 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
       });
       const data = await res.json();
       if (data.success) {
-        toast.success('Capital confirmado.', { id: tid });
+        toast.success('Capital confirmado.');
         if (data.deposit_balance !== undefined) setUserData(p => ({ ...p, deposit_balance: data.deposit_balance }));
         setCheckoutView(false);
         setRecharging(false);
         setTempWallet('');
         setIntentId(null);
-      } else {
-        throw new Error(data.error);
       }
-    } catch (e) {
-      toast.error(e.message || 'Escaneo pendiente. Reintenta.', { id: tid, duration: 6000 });
+    } catch {
+      // Todavía no ha llegado: se vuelve a comprobar solo
     }
   };
+  // Comprueba el pago cada 15 segundos mientras la orden está en pantalla
+  const verifyRef = useRef(null);
+  verifyRef.current = handleVerifyPayment;
+  useEffect(() => {
+    if (!intentId) return;
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      await verifyRef.current();
+      busy = false;
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [intentId]);
+
 
   const closeWizard = () => {
     setView('list');
