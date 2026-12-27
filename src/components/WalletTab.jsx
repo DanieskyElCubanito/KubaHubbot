@@ -160,7 +160,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [tempWallet, setTempWallet] = useState('');
   const [intentId, setIntentId] = useState(null);
-  const [liveGramUsd, setLiveGramUsd] = useState(5.0);
+  const [liveGramUsd, setLiveGramUsd] = useState(null);
 
   const apiHeaders = {
     'Content-Type': 'application/json',
@@ -237,16 +237,12 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
 
   useEffect(() => {
     let isMounted = true;
-    fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd')
+    fetch('/api', { method: 'POST', headers: apiHeaders, body: JSON.stringify({ action: 'get-gram-price' }) })
       .then((r) => r.json())
       .then((data) => {
-        if (isMounted && data?.['the-open-network']?.usd) {
-          setLiveGramUsd(data['the-open-network'].usd);
-        }
+        if (isMounted && data.success) setLiveGramUsd(data.price);
       })
-      .catch(() => {
-        if (isMounted) setLiveGramUsd(5.0);
-      });
+      .catch(() => {});
     return () => {
       isMounted = false;
     };
@@ -262,7 +258,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
   const creditVaultCup = Number((depositBalanceUsdt * cupRate).toFixed(2));
 
   const numericRecharge = Number(rechargeAmount) || 0;
-  const gramRechargePrice = (numericRecharge / liveGramUsd).toFixed(2);
+  const gramRechargePrice = liveGramUsd ? (numericRecharge / liveGramUsd).toFixed(2) : '—';
 
   const numericWithdrawCup = Number(withdrawAmount) || 0;
   const grossCup = numericWithdrawCup;
@@ -395,6 +391,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
 
   const handleStartRecharge = async () => {
     if (numericRecharge <= 0) return toast.error(tr('bank_err_amount', 'Monto inválido.'));
+    if (rechargeMethod !== 'usdt' && !liveGramUsd) return toast.error('Sin cotización de GRAM. Vuelve a abrir la billetera.');
     setIsGenerating(true);
     const tid = toast.loading(tr('bank_msg_generating', 'Configurando pasarela...'));
 
@@ -819,7 +816,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
                 <>
                   <div style={{ textAlign: 'center', marginBottom: '18px' }}>
                     <div style={{ fontSize: '11px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase' }}>
-                      {tr('bank_dp_send_exact', 'Cotización TON: ${price}', { price: liveGramUsd })}
+                      {tr('bank_dp_send_exact', 'Cotización TON: ${price}', { price: liveGramUsd ?? '…' })}
                     </div>
                     <div style={{ fontSize: '28px', fontWeight: '900', color: '#38BDF8', margin: '6px 0' }}>
                       {gramRechargePrice} GRAM
