@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
 
@@ -435,7 +435,6 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
   };
 
   const handleVerifyPayment = async () => {
-    const tid = toast.loading(tr('bank_msg_verifying', 'Auditando blockchain...'));
     const verifyRoute = rechargeMethod === 'usdt' ? 'verify-usdt-payment' : 'verify-crypto-payment';
 
     try {
@@ -446,20 +445,33 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
       });
       const data = await res.json();
       if (data.success) {
-        toast.success(tr('bank_msg_deposit_ok', 'Liquidación de ${amount} acreditada en Bóveda.', { amount: numericRecharge }), { id: tid });
+        toast.success(tr('bank_msg_deposit_ok', 'Liquidación de ${amount} acreditada en Bóveda.', { amount: numericRecharge }));
         if (data.deposit_balance !== undefined) {
           setUserData((prev) => ({ ...prev, deposit_balance: data.deposit_balance }));
         }
         setCheckoutView(false);
         setTempWallet('');
         setIntentId(null);
-      } else {
-        throw new Error(data.error);
       }
-    } catch (e) {
-      toast.error(e.message || tr('bank_err_not_detected', 'Confirmaciones pendientes.'), { id: tid, duration: 6000 });
+    } catch {
+      // Todavía no ha llegado: se vuelve a comprobar solo
     }
   };
+  // Comprueba el pago cada 15 segundos mientras la orden está en pantalla
+  const verifyRef = useRef(null);
+  verifyRef.current = handleVerifyPayment;
+  useEffect(() => {
+    if (!intentId) return;
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      await verifyRef.current();
+      busy = false;
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [intentId]);
+
 
   const cancelCheckout = () => {
     setCheckoutView(false);
@@ -836,9 +848,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
                       {tr('bank_btn_tonkeeper', 'TONKEEPER')}
                     </button>
                   </div>
-                  <button type="button" onClick={handleVerifyPayment} style={{ width: '100%', padding: '13px', background: '#090F17', color: '#F1F5F9', border: kubaBorder, borderRadius: '12px', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}>
-                    {tr('bank_btn_verify', 'VERIFICAR TRANSACCIÓN')}
-                  </button>
+                  <div style={{ width: '100%', padding: 13, textAlign: 'center', fontSize: 12, color: '#38BDF8' }}>⏳ Esperando tu pago. Se acredita solo.</div>
                 </>
               ) : (
                 <>
@@ -859,9 +869,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
                   <button type="button" onClick={() => copyWallet(tempWallet)} style={{ width: '100%', padding: '12px', background: '#090F17', color: '#F1F5F9', border: kubaBorder, borderRadius: '12px', fontWeight: '700', fontSize: '12px', cursor: 'pointer', marginBottom: '14px' }}>
                     {tr('bank_btn_copy', 'COPIAR')}
                   </button>
-                  <button type="button" onClick={handleVerifyPayment} disabled={isGenerating} style={styles.kubaBtn}>
-                    {isGenerating ? tr('bank_btn_verifying', 'VERIFICANDO...') : tr('bank_btn_verify_block', 'CONFIRMAR DEPÓSITO')}
-                  </button>
+                  <div style={{ width: '100%', padding: 13, textAlign: 'center', fontSize: 12, color: '#38BDF8' }}>⏳ Esperando tu pago. Se acredita solo.</div>
                 </>
               )}
             </div>
