@@ -90,7 +90,7 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
 
     const { data: sysCfg } = await supabase
       .from('system_settings')
-      .select('ref_percent, ref_bonus_gemas, cup_rate')
+      .select('ref_percent, ref_bonus_gemas, cup_rate, ref_daily_cap_cup')
       .eq('id', 1)
       .maybeSingle();
 
@@ -98,6 +98,15 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
     const refBonusTgm = Number(sysCfg?.ref_bonus_gemas ?? 0);
 
     if (!(refPercent > 0) && !(refBonusTgm > 0)) return;
+
+    // Tope diario de ganancias por invitados
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const { data: paidToday } = await supabase.from('history_logs').select('amount')
+      .eq('user_id', sponsorId).eq('title', '🤝 Comisión de Afiliado').gte('created_at', today.toISOString());
+    const capUsd = Number(sysCfg?.ref_daily_cap_cup ?? 500) / (Number(sysCfg?.cup_rate) || 300);
+    const room = capUsd - (paidToday || []).reduce((t, r) => t + Number(r.amount || 0), 0);
+    if (room < 0.0001) return;
 
     const commissionUsdt = refPercent > 0 ? round4(rewardNum * (refPercent / 100)) : 0;
     // El bono se reserva una sola vez por invitado
@@ -108,7 +117,7 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
       if (reserved?.length) bonusUsdt = round4(refBonusTgm / (Number(sysCfg?.cup_rate) || 300));
     }
 
-    const totalSponsorCredit = round4(commissionUsdt + bonusUsdt);
+    const totalSponsorCredit = round4(Math.min(commissionUsdt + bonusUsdt, room));
     if (totalSponsorCredit <= 0) return;
 
     for (let attempt = 0; attempt < 3; attempt++) {
