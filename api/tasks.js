@@ -191,8 +191,11 @@ export async function handleTaskActions(action, targetId, reqBody) {
 
         const mappedTasks = (allTasks || []).map(t => {
             const checked = CHECKED_TYPES.includes(t.type);
+            // El token del bot y el código secreto nunca salen del servidor
+            const { bot_token, validation_code, ...publicTask } = t;
             return {
-                ...t,
+                ...publicTask,
+                validation_code: Boolean(validation_code),
                 reward: (t.reward || 1),
                 is_completed: completedIds.has(String(t.id)),
                 verified: checked,
