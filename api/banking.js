@@ -289,10 +289,22 @@ export async function handleBankingActions(action, targetId, reqBody) {
             return { status: 400, body: { success: false, error: 'Monto de depósito USDT inválido (mínimo 0.50).' } };
         }
 
-        let derivedAddress;
+        const { data: cfg } = await supabase.from('system_settings').select('master_wallet_usdt_bep20').eq('id', 1).maybeSingle();
+        if (!/^0x[0-9a-fA-F]{40}$/.test(cfg?.master_wallet_usdt_bep20?.trim() || '')) {
+            return { status: 503, body: { success: false, error: 'Falta configurar la billetera USDT que recibe los depósitos.' } };
+        }
+
+        // Billetera nueva por orden: cambiar la de gas no deja fondos atrapados
+        let temp;
+        let encryptedKey;
         try {
-            const { getDerivedUsdtWallet } = await import('../utils/blockchain.js');
-            derivedAddress = getDerivedUsdtWallet(id).address;
+            const { ethers } = await import('../utils/blockchain.js');
+            const { getBscGasKey } = await import('../utils/paymentSecrets.js');
+            if (!(await getBscGasKey())) throw new Error('falta la billetera de gas.');
+            temp = ethers.Wallet.createRandom();
+            const { encryptText } = await import('../utils/security.js');
+            encryptedKey = encryptText(temp.privateKey);
+            if (!encryptedKey) throw new Error('no se pudo cifrar la clave.');
         } catch (e) {
             return { status: 500, body: { success: false, error: `Depósito USDT no disponible: ${e.message}` } };
         }
@@ -302,15 +314,15 @@ export async function handleBankingActions(action, targetId, reqBody) {
             .insert([{
                 user_id: id,
                 expected_amount: round4(expectedAmt),
-                public_wallet: derivedAddress,
-                encrypted_private_key: '',
+                public_wallet: temp.address,
+                encrypted_private_key: encryptedKey,
                 status: 'pending'
             }])
             .select('id')
             .single();
 
         if (error) return { status: 500, body: { success: false, error: `Fallo BD: ${error.message}` } };
-        return { status: 200, body: { success: true, wallet: derivedAddress, intentId: newIntent.id } };
+        return { status: 200, body: { success: true, wallet: temp.address, intentId: newIntent.id } };
     }
 
     // 💵 VERIFICACIÓN USDT: lee el saldo USDT real en BSC, barre a la bóveda y acredita
@@ -382,11 +394,12 @@ export async function handleBankingActions(action, targetId, reqBody) {
             .select('master_wallet_usdt_bep20, payment_channel_id')
             .eq('id', 1)
             .maybeSingle();
-        const destination = config?.master_wallet_usdt_bep20?.trim() || chain.FALLBACK_MASTER_WALLET_USDT;
+        const destination = config?.master_wallet_usdt_bep20?.trim();
 
         let sweep;
         try {
-            sweep = await chain.sweepUsdtAutomated(chain.getDerivedUsdtWallet(id), balanceWei, destination);
+            const { decryptText } = await import('../utils/security.js');
+            sweep = await chain.sweepUsdtAutomated(new chain.ethers.Wallet(decryptText(intent.encrypted_private_key)), balanceWei, destination);
         } catch (e) {
             sweep = { success: false, error: e.message };
         }
