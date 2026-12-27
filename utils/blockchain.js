@@ -1,10 +1,8 @@
-import { getTonMnemonic, tonKeyPair } from './paymentSecrets.js';
+import { getTonMnemonic, tonKeyPair, getBscGasKey } from './paymentSecrets.js';
 import { TonClient, WalletContractV4, internal } from '@ton/ton'; 
 import { mnemonicNew, mnemonicToPrivateKey } from '@ton/crypto';
 import { ethers } from 'ethers';
 
-export const FALLBACK_MASTER_WALLET_GRAM = "UQBW9toUVg75NhhayTPW2RzMhHJxF1_BOKULqSYDZIvZBoIk";
-export const FALLBACK_MASTER_WALLET_USDT = "0x3062f1AbE78Cef11190c8A654Ef7F9e101E4eAce";
 
 export const tonClient = new TonClient({ 
   endpoint: 'https://toncenter.com/api/v2/jsonRPC',
@@ -38,20 +36,14 @@ export async function getTonPrice() {
   throw new Error('No se pudo obtener la cotización de GRAM. Inténtalo en unos minutos.');
 }
 
-export function getDerivedUsdtWallet(userId) {
-  const masterKey = process.env.BSC_PRIVATE_KEY; 
-  if (!masterKey) throw new Error("Falta la variable BSC_PRIVATE_KEY en Vercel.");
-  
-  // Generación determinística segura para el usuario (Inmutable)
-  const userPrivKey = ethers.keccak256(ethers.toUtf8Bytes(masterKey + "_clicknetwork_" + userId));
-  return new ethers.Wallet(userPrivKey);
-}
-
-export async function sweepUsdtAutomated(derivedWallet, usdtAmountWei, destinationWallet = FALLBACK_MASTER_WALLET_USDT) {
+export async function sweepUsdtAutomated(derivedWallet, usdtAmountWei, destinationWallet) {
   try {
     const provider = new ethers.JsonRpcProvider(BSC_RPC);
     const connectedDerived = derivedWallet.connect(provider);
-    const masterWallet = new ethers.Wallet(process.env.BSC_PRIVATE_KEY, provider);
+    if (!destinationWallet) throw new Error('Falta la billetera que recibe los USDT.');
+    const gasKey = await getBscGasKey();
+    if (!gasKey) throw new Error('Configura la billetera de gas en el panel.');
+    const masterWallet = new ethers.Wallet(gasKey, provider);
 
     const usdtAbi = ["function transfer(address to, uint256 amount) returns (bool)"];
     const usdtContract = new ethers.Contract(USDT_BEP20_ADDRESS, usdtAbi, connectedDerived);
