@@ -37,7 +37,8 @@ const AD_TITLE = '📺 Anuncio Visto';
 const AD_DESC = 'Visualización para retiro [AdView] | sin recompensa';
 
 const CHECKED_TYPES = ['group', 'channel', 'partner'];
-const MIN_REFERRAL_USD = 0.05;
+const REF_MIN_MISSIONS = 3;
+const REF_MIN_STREAK_DAYS = 3;
 
 const startOfTodayUTC = () => {
   const d = new Date();
@@ -67,21 +68,29 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
 
     const { data: worker } = await supabase
       .from('users')
-      .select('id, referred_by, is_human, is_banned, total_earnings')
+      .select('id, referred_by, is_human, is_banned, device_id, last_ip, referral_bonus_paid')
       .eq('id', String(workerUserId))
       .maybeSingle();
 
     if (!worker?.referred_by || worker.is_human === false || worker.is_banned === true) return;
 
-    const workerTotalUsdt = Number(worker.total_earnings || 0);
-    if (!Number.isFinite(workerTotalUsdt) || workerTotalUsdt < MIN_REFERRAL_USD) return;
+    // Invitado activo: 3 misiones y 3 días de racha. Frena las granjas de cuentas
+    const [{ count: missions }, { count: streakDays }] = await Promise.all([
+      supabase.from('user_completed_tasks').select('*', { count: 'exact', head: true }).eq('user_id', String(workerUserId)),
+      supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', String(workerUserId)).like('title', '%Racha Diaria%')
+    ]);
+    if ((missions || 0) < REF_MIN_MISSIONS || (streakDays || 0) < REF_MIN_STREAK_DAYS) return;
 
     const sponsorId = String(worker.referred_by).trim();
     if (!sponsorId || sponsorId === String(workerUserId)) return;
 
+    // Sin comisión si invitado y patrocinador usan el mismo dispositivo
+    const { data: owner } = await supabase.from('users').select('device_id').eq('id', sponsorId).maybeSingle();
+    if (owner?.device_id && owner.device_id === worker.device_id) return;
+
     const { data: sysCfg } = await supabase
       .from('system_settings')
-      .select('ref_percent, ref_bonus_gemas')
+      .select('ref_percent, ref_bonus_gemas, cup_rate')
       .eq('id', 1)
       .maybeSingle();
 
@@ -91,10 +100,13 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
     if (!(refPercent > 0) && !(refBonusTgm > 0)) return;
 
     const commissionUsdt = refPercent > 0 ? round4(rewardNum * (refPercent / 100)) : 0;
-    const prevWorkerTotalUsdt = Math.max(0, workerTotalUsdt - rewardNum);
-
-    const crossedThreshold = prevWorkerTotalUsdt < MIN_REFERRAL_USD && workerTotalUsdt >= MIN_REFERRAL_USD;
-    const bonusUsdt = crossedThreshold && refBonusTgm > 0 ? round4(refBonusTgm / 1000) : 0;
+    // El bono se reserva una sola vez por invitado
+    let bonusUsdt = 0;
+    if (refBonusTgm > 0 && !worker.referral_bonus_paid) {
+      const { data: reserved } = await supabase.from('users').update({ referral_bonus_paid: true })
+        .eq('id', String(workerUserId)).eq('referral_bonus_paid', false).select('id');
+      if (reserved?.length) bonusUsdt = round4(refBonusTgm / (Number(sysCfg?.cup_rate) || 300));
+    }
 
     const totalSponsorCredit = round4(commissionUsdt + bonusUsdt);
     if (totalSponsorCredit <= 0) return;
