@@ -177,7 +177,7 @@ export default function AdsWizard({ props }) {
                 <div style={{ textAlign: 'center', marginBottom: '18px' }}>
                   <div style={{ fontSize: '11px', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase' }}>Transfiera monto exacto</div>
                   <div style={{ fontSize: '32px', fontWeight: '900', color: '#38BDF8', margin: '8px 0' }}>
-                    {(rechargeAmount / liveGramUsd).toFixed(2)} GRAM
+                    {liveGramUsd ? (rechargeAmount / liveGramUsd).toFixed(2) : '—'} GRAM
                   </div>
                   <div style={{ fontSize: '12px', color: '#94A3B8' }}>A la dirección asignada:</div>
                 </div>
@@ -274,7 +274,7 @@ export default function AdsWizard({ props }) {
               <div style={{ background: '#090F17', border: kubaLine, borderRadius: '14px', padding: '14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '12px', fontWeight: '700', color: '#94A3B8' }}>TOTAL ORDEN:</span>
                 <span style={{ fontWeight: '900', fontSize: '18px', color: '#38BDF8' }}>
-                  {rechargeMethod === 'gram' ? `${(rechargeAmount / liveGramUsd).toFixed(2)} GRAM` : `$${rechargeAmount.toFixed(2)} USDT`}
+                  {rechargeMethod === 'gram' ? `${liveGramUsd ? (rechargeAmount / liveGramUsd).toFixed(2) : '—'} GRAM` : `$${rechargeAmount.toFixed(2)} USDT`}
                 </span>
               </div>
 
