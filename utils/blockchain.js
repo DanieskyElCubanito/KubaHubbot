@@ -87,6 +87,11 @@ export async function sendTonAutomated(destinationAddress, usdtAmount) {
   const keyPair = await tonKeyPair(mnemonic);
   const wallet = WalletContractV4.create({ workchain: 0, publicKey: keyPair.publicKey });
   const contract = tonClient.open(wallet);
+  // Sin fondos, la red descarta el envío sin avisar: se comprueba antes
+  const balance = await tonClient.getBalance(wallet.address);
+  if (balance < amountInNano + 50000000n) {
+    throw new Error(`Saldo insuficiente en la billetera de retiros: hay ${(Number(balance) / 1e9).toFixed(3)} GRAM y hacen falta ${(tonAmount + 0.05).toFixed(3)}.`);
+  }
   const seqno = await contract.getSeqno();
 
   await contract.sendTransfer({
@@ -96,9 +101,13 @@ export async function sendTonAutomated(destinationAddress, usdtAmount) {
       sendMode: 3 
   });
 
-  // Espera táctica de 10 segundos para garantizar que el nodo haya indexado el bloque
-  console.log("Pago enviado. Esperando 10 segundos para confirmación del nodo...");
-  await sleep(10000); 
+  // El pago solo cuenta si la red registra la operación (sube el seqno)
+  let confirmed = false;
+  for (let i = 0; i < 6 && !confirmed; i++) {
+    await sleep(2500);
+    confirmed = await contract.getSeqno().then(n => n > seqno).catch(() => false);
+  }
+  if (!confirmed) throw new Error('La red no confirmó el envío a tiempo. Revisa la billetera antes de repetirlo.');
 
   try {
     const res = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${destinationAddress}&limit=1`);
