@@ -1,3 +1,4 @@
+import PartnerCard from './PartnerCard.jsx';
 import React, { useState, useEffect, useCallback } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import { botApi } from '../api/botApi';
@@ -308,6 +309,8 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
           }
         }}
       />
+
+      <PartnerCard />
 
       <div style={modernStyles.card}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
