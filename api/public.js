@@ -59,6 +59,35 @@ export async function getGlobalStats() {
 }
 
 export async function handlePublicDataActions(action, targetId, reqBody) {
+  if (action === 'partner-status') {
+    const { data } = await supabase.from('partners').select('channel, status').eq('user_id', String(targetId)).maybeSingle();
+    return { status: 200, body: { success: true, partner: data } };
+  }
+
+  if (action === 'partner-apply') {
+    const fail = (error) => ({ status: 400, body: { success: false, error } });
+    const name = String(reqBody?.channel || '').trim().replace(/^(https?:\/\/)?t\.me\/|^@/i, '');
+    if (!/^[A-Za-z0-9_]{5,32}$/.test(name)) return fail('Escribe el @usuario de un canal público.');
+    const channel = `@${name}`;
+    const { BOT_TOKEN, BOT_ID, fetchWithTimeout } = await import('../utils/telegram.js');
+    const ask = async (method, extra = '') => {
+      const r = await fetchWithTimeout(`https://api.telegram.org/bot${BOT_TOKEN}/${method}?chat_id=${channel}${extra}`);
+      return r.json();
+    };
+    const isAdmin = (r) => r.ok && ['administrator', 'creator'].includes(r.result.status);
+    if (!isAdmin(await ask('getChatMember', `&user_id=${BOT_ID}`))) return fail('Primero añade el bot como administrador de tu canal.');
+    if (!isAdmin(await ask('getChatMember', `&user_id=${targetId}`))) return fail('Solo un administrador del canal puede solicitarlo.');
+    const members = await ask('getChatMemberCount');
+    if (!members.ok || members.result < 1000) return fail('El canal necesita al menos 1.000 suscriptores.');
+
+    const { data: current } = await supabase.from('partners').select('status').eq('user_id', String(targetId)).maybeSingle();
+    if (current?.status === 'approved') return fail('Ya eres partner.');
+    const { error } = await supabase.from('partners')
+      .upsert({ user_id: String(targetId), channel, subscribers: members.result, status: 'pending' });
+    if (error) return fail('No se pudo enviar. ¿Ese canal ya está registrado?');
+    return { status: 200, body: { success: true, partner: { channel, status: 'pending' } } };
+  }
+
   if (action === 'get-gram-price') {
     try {
       const { getTonPrice } = await import('../utils/blockchain.js');
