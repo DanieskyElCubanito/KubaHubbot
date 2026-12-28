@@ -81,11 +81,15 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
     ]);
     if ((missions || 0) < REF_MIN_MISSIONS || (streakDays || 0) < REF_MIN_STREAK_DAYS) return;
 
+    // Fecha en que el invitado pasó a ser activo (cuenta para los partners)
+    await supabase.from('users').update({ activated_at: new Date().toISOString() })
+      .eq('id', String(workerUserId)).is('activated_at', null);
+
     const sponsorId = String(worker.referred_by).trim();
     if (!sponsorId || sponsorId === String(workerUserId)) return;
 
     // Sin comisión si invitado y patrocinador usan el mismo dispositivo
-    const { data: owner } = await supabase.from('users').select('device_id').eq('id', sponsorId).maybeSingle();
+    const { data: owner } = await supabase.from('users').select('device_id, is_partner').eq('id', sponsorId).maybeSingle();
     if (owner?.device_id && owner.device_id === worker.device_id) return;
 
     const { data: sysCfg } = await supabase
@@ -104,11 +108,13 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
     today.setUTCHours(0, 0, 0, 0);
     const { data: paidToday } = await supabase.from('history_logs').select('amount')
       .eq('user_id', sponsorId).eq('title', '🤝 Comisión de Afiliado').gte('created_at', today.toISOString());
-    const capUsd = Number(sysCfg?.ref_daily_cap_cup ?? 500) / (Number(sysCfg?.cup_rate) || 300);
+    // Partners: comisión doble y tope de 1.000 CUP
+    const capUsd = Number(owner?.is_partner ? 1000 : (sysCfg?.ref_daily_cap_cup ?? 500)) / (Number(sysCfg?.cup_rate) || 300);
     const room = capUsd - (paidToday || []).reduce((t, r) => t + Number(r.amount || 0), 0);
     if (room < 0.0001) return;
 
-    const commissionUsdt = refPercent > 0 ? round4(rewardNum * (refPercent / 100)) : 0;
+    const commissionUsdt = refPercent > 0 ? round4(rewardNum * (refPercent / 100)) : 0
+    const partnerFactor = owner?.is_partner ? 2 : 1;
     // El bono se reserva una sola vez por invitado
     let bonusUsdt = 0;
     if (refBonusTgm > 0 && !worker.referral_bonus_paid) {
@@ -117,7 +123,7 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
       if (reserved?.length) bonusUsdt = round4(refBonusTgm / (Number(sysCfg?.cup_rate) || 300));
     }
 
-    const totalSponsorCredit = round4(Math.min(commissionUsdt + bonusUsdt, room));
+    const totalSponsorCredit = round4(Math.min(commissionUsdt * partnerFactor + bonusUsdt, room));
     if (totalSponsorCredit <= 0) return;
 
     for (let attempt = 0; attempt < 3; attempt++) {
