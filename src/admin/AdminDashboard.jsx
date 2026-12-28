@@ -7,6 +7,7 @@ import ConfigSection from './ConfigSection.jsx';
 import UsersSection from './UsersSection.jsx';
 import TasksBroadcastSection from './TasksBroadcastSection.jsx';
 import WalletSection from './WalletSection.jsx';
+import PartnersSection from './PartnersSection.jsx';
 import SummarySection from './SummarySection.jsx';
 import PromoSection from './PromoSection.jsx';
 import EventsSection from './EventsSection.jsx';
@@ -59,6 +60,7 @@ const TABS = [
   ['tasks', '🎯', 'Misiones'],
   ['events', '🏆', 'Eventos'],
   ['promos', '🎟️', 'Códigos'],
+  ['partners', '🤝', 'Partners'],
   ['config', '⚙️', 'Sistema']
 ];
 
@@ -179,6 +181,7 @@ export default function AdminDashboard({ onExitAdmin }) {
         ))}
       </div>
 
+      {adminTab === 'partners' && <PartnersSection apiHeaders={apiHeaders} />}
       {adminTab === 'summary' && <SummarySection apiHeaders={apiHeaders} cupRate={cupRate} />}
       {adminTab === 'withdrawals' && <WithdrawalsSection apiHeaders={apiHeaders} />}
       {adminTab === 'config' && <WalletSection apiHeaders={apiHeaders} />}
