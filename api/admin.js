@@ -2,7 +2,7 @@ import { getTonMnemonic, saveTonMnemonic, tonKeyPair, isValidTonPhrase, getBscGa
 import { logAdmin } from '../utils/adminLog.js';
 import { supabase } from '../utils/supabase.js';
 import { sendTonAutomated } from '../utils/blockchain.js';
-import { extractTelegramUsername, checkAdminStatusDetailed, ADMIN_IDS, BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
+import { notifyUser, extractTelegramUsername, checkAdminStatusDetailed, ADMIN_IDS, BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
 
 const DEFAULT_CUP_RATE = 1000;
 const DEFAULT_STREAK_REWARDS = [50, 75, 100, 150, 200, 300, 500];
@@ -194,6 +194,25 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
         } catch (error) {
             return { status: 500, body: { success: false, error: error.message } };
         }
+        return { status: 200, body: { success: true } };
+    }
+
+    if (action === 'admin-get-partners') {
+        const { data, error } = await supabase.from('partners').select('*').order('created_at', { ascending: false }).limit(100);
+        if (error) return { status: 500, body: { success: false, error: error.message } };
+        return { status: 200, body: { success: true, partners: data } };
+    }
+
+    if (action === 'admin-set-partner') {
+        const userId = String(reqBody?.targetId || '');
+        const status = reqBody?.reason;
+        if (!['approved', 'rejected', 'revoked'].includes(status)) return { status: 400, body: { success: false, error: 'Estado no válido.' } };
+        const approved = status === 'approved';
+        const { error } = await supabase.from('partners')
+            .update({ status, ...(approved ? { approved_at: new Date().toISOString() } : {}) }).eq('user_id', userId);
+        if (error) return { status: 500, body: { success: false, error: error.message } };
+        await supabase.from('users').update({ is_partner: approved }).eq('id', userId);
+        await notifyUser(userId, approved ? '🤝 ¡Ya eres Partner de KubaHub!' : 'Tu solicitud o estatus de Partner no está activo.');
         return { status: 200, body: { success: true } };
     }
 
