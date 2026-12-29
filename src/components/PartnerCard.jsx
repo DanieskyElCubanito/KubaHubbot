@@ -16,9 +16,10 @@ export default function PartnerCard() {
   const [channel, setChannel] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [featured, setFeatured] = useState([]);
 
   useEffect(() => {
-    call({ action: 'partner-status' }).then((d) => setPartner(d.partner || null)).catch(() => {});
+    call({ action: 'partner-status' }).then((d) => { setPartner(d.partner || null); setFeatured(d.featured || []); }).catch(() => {});
   }, []);
 
   const apply = async () => {
@@ -38,7 +39,7 @@ export default function PartnerCard() {
     <div style={box}>
       <strong style={{ color: '#F1F5F9', fontSize: 14 }}>🤝 Programa Partners</strong>
       {partner?.status === 'approved' ? (
-        <p>✔️ Eres Partner con {partner.channel}. Comisión doble y hasta 1.000 CUP al día.</p>
+        <p>✔️ Eres Partner con {partner.channel}. Comisión doble, hasta 1.000 CUP al día, 20% de descuento en tus campañas (se aplica al cobrar) y tu canal destacado.</p>
       ) : partner?.status === 'pending' ? (
         <p>⏳ Solicitud de {partner.channel} en revisión.</p>
       ) : (
@@ -51,6 +52,18 @@ export default function PartnerCard() {
             {busy ? 'Comprobando…' : 'Solicitar ser Partner'}
           </button>
         </>
+      )}
+      {featured.length > 0 && (
+        <div style={{ marginTop: 14 }}>
+          <strong style={{ color: '#F1F5F9' }}>⭐ Canales destacados</strong>
+          {featured.map((name) => (
+            <button key={name} type="button"
+              onClick={() => window.Telegram?.WebApp?.openTelegramLink(`https://t.me/${name.slice(1)}`)}
+              style={{ display: 'flex', width: '100%', justifyContent: 'space-between', marginTop: 8, padding: 11, borderRadius: 10, border: '1px solid #27547a', background: '#090F17', color: '#F1F5F9' }}>
+              <span>{name}</span><span style={{ color: '#38BDF8', fontWeight: 800 }}>Unirme</span>
+            </button>
+          ))}
+        </div>
       )}
       {message && <p style={{ color: '#FBBF24' }}>{message}</p>}
     </div>
