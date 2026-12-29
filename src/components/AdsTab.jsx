@@ -521,13 +521,40 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
     setValidationCode('');
   };
 
+  const [rules, setRules] = useState(null);
+  useEffect(() => {
+    fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || '' },
+      body: JSON.stringify({ action: 'get-rules' })
+    })
+      .then((r) => r.json())
+      .then((d) => { if (d.success) setRules(d.rules); })
+      .catch(() => {});
+  }, []);
+
+  // Mismo cálculo que hace el servidor al cobrar
+  const isPartner = Boolean(userData?.is_partner);
+  const feePct = Number(rules?.task_commission_pct ?? 30);
   const baseCostCup = completions * rewardPerCup;
-  const referralFeeCup = Math.floor(baseCostCup * 0.20);
-  const adminFeeCup = Math.floor(baseCostCup * 0.10);
-  const totalCupCost = baseCostCup + referralFeeCup + adminFeeCup;
+  const adminFeeCup = baseCostCup * feePct / 100;
+  const discountCup = isPartner ? (baseCostCup + adminFeeCup) * 0.2 : 0;
+  const totalCupCost = baseCostCup + adminFeeCup - discountCup;
   const totalUsdtCost = cupRate > 0 ? totalCupCost / cupRate : 0;
+  const minReward = Number(rules?.task_min_reward_cup ?? 0.3);
+  const maxReward = Number(rules?.task_max_reward_cup ?? 100);
+  const minSlots = Number(rules?.task_min_slots ?? 10);
+  const budgetError = !rules ? 'Cargando precios…'
+    : Number(rewardPerCup) < minReward || Number(rewardPerCup) > maxReward ? `El pago por usuario debe estar entre ${minReward} y ${maxReward} CUP.`
+    : Number(completions) < minSlots ? `El mínimo es de ${minSlots} cupos.` : '';
 
   const sharedProps = {
+    feePct,
+    discountCup,
+    minReward,
+    maxReward,
+    minSlots,
+    budgetError,
     setUserData,
     tasks,
     userData,
@@ -570,7 +597,6 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
     handleVerifyUrl,
     depositBalanceUsdt,
     baseCostCup,
-    referralFeeCup,
     adminFeeCup,
     totalCupCost,
     totalUsdtCost,
