@@ -1,3 +1,4 @@
+import { getRules, saveRules } from '../utils/rules.js';
 import { getTonMnemonic, saveTonMnemonic, tonKeyPair, isValidTonPhrase, getBscGasKey, saveBscGasKey } from '../utils/paymentSecrets.js';
 import { logAdmin } from '../utils/adminLog.js';
 import { supabase } from '../utils/supabase.js';
@@ -213,6 +214,18 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
         if (error) return { status: 500, body: { success: false, error: error.message } };
         await supabase.from('users').update({ is_partner: approved }).eq('id', userId);
         await notifyUser(userId, approved ? '🤝 ¡Ya eres Partner de KubaHub!' : 'Tu solicitud o estatus de Partner no está activo.');
+        return { status: 200, body: { success: true } };
+    }
+
+    if (action === 'admin-get-rules') {
+        return { status: 200, body: { success: true, rules: await getRules() } };
+    }
+    if (action === 'admin-set-rules') {
+        try {
+            await saveRules(reqBody?.update);
+        } catch (error) {
+            return { status: 400, body: { success: false, error: error.message } };
+        }
         return { status: 200, body: { success: true } };
     }
 
@@ -466,7 +479,7 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
         let realTxid = null;
         if (!isCup) {
             try {
-                realTxid = await sendTonAutomated(withdrawal.wallet_address, withdrawal.amount);
+                realTxid = await sendTonAutomated(withdrawal.wallet_address, Number(withdrawal.amount) - Number(withdrawal.fee_usd || 0));
             } catch (error) {
                 await supabase.from('withdrawals').update({ status: 'manual_review' }).eq('id', withdrawalId).eq('status', 'processing');
                 const errMsg = error?.message || String(error);
