@@ -26,7 +26,6 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
 
   const [targetUrl, setTargetUrl] = useState('');
-  const [botToken, setBotToken] = useState('');
   const [validationCode, setValidationCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
 
@@ -68,7 +67,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
     { id: 'promo', icon: TaskIcons.promo('#38BDF8'), title: t('ads_type_promo') || 'Tráfico', desc: 'Visitas web o referidos', color: '#38BDF8', autoName: 'Campaña Tráfico' }
   ];
 
-  const stepsFlow = taskType === 'bot' ? ['type', 'url', 'token', 'budget'] : ['type', 'url', 'budget'];
+  const stepsFlow = ['type', 'url', 'budget'];
   const totalSteps = stepsFlow.length;
   const currentStepId = stepsFlow[currentStepIndex];
 
@@ -431,7 +430,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
       const res = await fetch('/api', {
         method: 'POST',
         headers: apiHeaders,
-        body: JSON.stringify({ creator_id: userData?.id, action: 'create-task', type: taskType, title: TASK_TYPES.find(item => item.id === taskType)?.autoName, url: targetUrl, bot_token: botToken, completions_total: completions, reward: rewardUsd, reward_cup: rewardPerCup, validation_code: validationCode })
+        body: JSON.stringify({ creator_id: userData?.id, action: 'create-task', type: taskType, title: TASK_TYPES.find(item => item.id === taskType)?.autoName, url: targetUrl, completions_total: completions, reward: rewardUsd, reward_cup: rewardPerCup, validation_code: validationCode })
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error);
@@ -439,7 +438,6 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
       toast.success('Operación Exitosa.', { id: tid });
       setTaskType(null);
       setTargetUrl('');
-      setBotToken('');
       setValidationCode('');
       setCompletions(100);
       setCurrentStepIndex(0);
@@ -585,8 +583,6 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
     setTaskType,
     targetUrl,
     setTargetUrl,
-    botToken,
-    setBotToken,
     validationCode,
     setValidationCode,
     completions,
