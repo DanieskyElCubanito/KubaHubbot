@@ -1,3 +1,4 @@
+import { getRules } from '../utils/rules.js';
 import { supabase } from '../utils/supabase.js';
 import { BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
 
@@ -74,11 +75,12 @@ export async function handleBankingActions(action, targetId, reqBody) {
             .eq('id', 1)
             .maybeSingle();
 
-        const dynamicMin = Number(config?.min_withdrawal || 0.50);
+        const rules = await getRules();
+        const dynamicMin = rules.min_withdraw_cup / rules.cupRate;
         const cupRate = Number(config?.cup_rate) > 0 ? Number(config.cup_rate) : DEFAULT_CUP_RATE;
 
         if (!Number.isFinite(withdrawAmount) || withdrawAmount <= 0 || withdrawAmount < dynamicMin) {
-            return { status: 400, body: { success: false, error: `Mínimo de retiro: ${(dynamicMin * 1000).toFixed(0)} $TGM.` } };
+            return { status: 400, body: { success: false, error: `Mínimo de retiro: ${rules.min_withdraw_cup} CUP.` } };
         }
 
         // 1. Validación estricta según método (TON vs CUP)
@@ -97,7 +99,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
             }
 
             const grossCup = withdrawAmount * cupRate;
-            const feeCup = cupMethod === 'card' ? grossCup * 0.005 : 1;
+            const feeCup = grossCup * (cupMethod === 'card' ? rules.fee_card_pct : rules.fee_mitransfer_pct) / 100;
             const netCup = grossCup - feeCup;
 
             if (netCup <= 0) {
@@ -121,12 +123,19 @@ export async function handleBankingActions(action, targetId, reqBody) {
             supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', id).like('description', '%[AdView]%').gte('created_at', todayDate.toISOString())
         ]);
 
-        if (refErr || adsErr) {
+        const { count: missionCount, error: missionErr } = await supabase.from('user_completed_tasks')
+            .select('*', { count: 'exact', head: true }).eq('user_id', id);
+        if (refErr || adsErr || missionErr) {
             return { status: 500, body: { success: false, error: 'Error al verificar requisitos de retiro.' } };
         }
 
-        if ((refCount || 0) < 5 && (adsCount || 0) < 5) {
-            return { status: 400, body: { success: false, error: `Requisito: 5 referidos activos (${MIN_REFERRAL_TGM} $TGM) O ejecutar 5 Misiones de Red.` } };
+        if ((missionCount || 0) < rules.req_missions) {
+            return { status: 400, body: { success: false, error: `Requisito: completar ${rules.req_missions} misiones.` } };
+        }
+        // Basta con cumplir anuncios o referidos; un 0 desactiva esa opción
+        const needs = [[adsCount, rules.req_ads, 'anuncios hoy'], [refCount, rules.req_refs, 'referidos activos']].filter((n) => n[1] > 0);
+        if (needs.length && !needs.some(([have, need]) => (have || 0) >= need)) {
+            return { status: 400, body: { success: false, error: `Requisito: ${needs.map(([, need, label]) => `${need} ${label}`).join(' o ')}.` } };
         }
 
         // 3. Verificación del usuario y bloqueo de cambio de billetera TON
@@ -166,6 +175,11 @@ export async function handleBankingActions(action, targetId, reqBody) {
 
         if (rpcError) return { status: 500, body: { success: false, error: `Fallo BD (Retiro): ${rpcError.message}` } };
         if (!result?.ok) return { status: result?.status || 400, body: { success: false, error: result?.error || 'No se pudo registrar el retiro.' } };
+
+        // Comisión GRAM guardada con la solicitud: cambiar la regla no afecta retiros anteriores
+        if (method === 'ton') {
+            await supabase.from('withdrawals').update({ fee_usd: round4(withdrawAmount * rules.fee_gram_pct / 100) }).eq('id', result.withdrawal_id);
+        }
 
         // Si es retiro en CUP y el RPC devuelve withdrawal_id, guardamos los metadatos CUP si existen las columnas
         if (method === 'cup' && result?.withdrawal_id && cupBreakdown) {
