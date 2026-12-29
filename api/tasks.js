@@ -291,7 +291,10 @@ export async function handleTaskActions(action, targetId, reqBody) {
       const rew = reward === undefined || reward === null ? 0.001 : toPositive(reward);
       if (rew === null) return { status: 400, body: { success: false, error: 'La recompensa debe ser mayor que 0.' } };
 
-      const totalCost = round4(count * rew * 1.30);
+      // Partners: 20% de descuento. El factor queda guardado para reembolsos y ediciones
+      const { data: creator } = await supabase.from('users').select('is_partner').eq('id', targetId).maybeSingle();
+      const feeFactor = creator?.is_partner ? 1.04 : 1.30;
+      const totalCost = round4(count * rew * feeFactor);
       if (!(totalCost > 0)) return { status: 400, body: { success: false, error: 'Costo de campaña inválido.' } };
 
       if (type === 'bot' && !cleanUrl.toLowerCase().includes('bot')) {
@@ -311,7 +314,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
       const debit = await moveVault(targetId, cUser.deposit_balance, -totalCost);
       if (!debit.ok) return { status: 409, body: { success: false, error: debit.error } };
 
-      const { data: newTask, error } = await supabase.from('tasks').insert([{ creator_id: targetId, type, title, url: cleanUrl, bot_token: bot_token || null, completions_total: count, completions_done: 0, reward: rew, total_cost: totalCost, status: 'active', validation_code: validation_code || null }]).select().single();
+      const { data: newTask, error } = await supabase.from('tasks').insert([{ creator_id: targetId, type, title, url: cleanUrl, bot_token: bot_token || null, completions_total: count, completions_done: 0, reward: rew, total_cost: totalCost, fee_factor: feeFactor, status: 'active', validation_code: validation_code || null }]).select().single();
       if (error) {
         const back = await moveVault(targetId, debit.newBalance, totalCost);
         if (!back.ok) return { status: 500, body: { success: false, error: 'Fallo BD. No se pudo devolver el cobro a tu bóveda: avisa al soporte.' } };
@@ -360,7 +363,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
 
       const remainingCompletions = Number(task.completions_total) - Number(task.completions_done || 0);
       if (remainingCompletions > 0) {
-        const refundAmount = round4(remainingCompletions * Number(task.reward) * 1.30);
+        const refundAmount = round4(remainingCompletions * Number(task.reward) * Number(task.fee_factor || 1.30));
         const { data: user } = await supabase.from('users').select('deposit_balance').eq('id', task.creator_id).maybeSingle();
         if (!user) return { status: 500, body: { success: false, error: 'Misión eliminada, pero el creador no existe: reembolso pendiente de revisión.' } };
         const back = await moveVault(task.creator_id, user.deposit_balance, refundAmount);
@@ -398,7 +401,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
         const rew = toPositive(newReward);
         if (rew === null) return { status: 400, body: { success: false, error: 'La recompensa debe ser mayor que 0.' } };
         if (rew !== Number(task.reward) && remainingCompletions > 0) {
-          netCost += (remainingCompletions * rew * 1.30) - (remainingCompletions * Number(task.reward) * 1.30);
+          netCost += (remainingCompletions * rew * Number(task.fee_factor || 1.30)) - (remainingCompletions * Number(task.reward) * Number(task.fee_factor || 1.30));
           updates.reward = rew;
         }
       }
@@ -407,7 +410,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
         const add = Number(addCompletions);
         if (!Number.isInteger(add) || add < 0) return { status: 400, body: { success: false, error: 'Los cupos a añadir deben ser un entero mayor o igual a 0.' } };
         if (add > 0) {
-          netCost += add * Number(updates.reward ?? task.reward) * 1.30;
+          netCost += add * Number(updates.reward ?? task.reward) * Number(task.fee_factor || 1.30);
           updates.completions_total = Number(task.completions_total) + add;
           updates.status = 'active';
         }
