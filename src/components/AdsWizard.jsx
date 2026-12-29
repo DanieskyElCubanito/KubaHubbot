@@ -117,7 +117,12 @@ export default function AdsWizard({ props }) {
     handleVerifyUrl,
     depositBalanceUsdt,
     baseCostCup,
-    referralFeeCup,
+    feePct,
+    discountCup,
+    minReward,
+    maxReward,
+    minSlots,
+    budgetError,
     adminFeeCup,
     totalCupCost,
     totalUsdtCost,
@@ -158,8 +163,7 @@ export default function AdsWizard({ props }) {
   const safeSetReward = (val) => {
     const num = Number(val);
     if (!Number.isFinite(num)) return;
-    const maxCup = Math.max(50, Number((cupRate * 0.25).toFixed(2)));
-    setRewardPerCup(Math.min(maxCup, Math.max(1, Number(num.toFixed(2)))));
+    setRewardPerCup(Math.min(maxReward, Math.max(minReward, Number(num.toFixed(2)))));
   };
 
   if (recharging) {
@@ -434,26 +438,48 @@ export default function AdsWizard({ props }) {
             })}
           </div>
 
+          <span style={stepLabel}>¿Cuánto quieres gastar? (CUP)</span>
+          <input type="number" min="0" placeholder="Ej. 1000: calcula los cupos por ti" style={{ ...counterInput, width: '100%', boxSizing: 'border-box', marginBottom: '18px' }}
+            onChange={(e) => {
+              const unit = Number(rewardPerCup) * (1 + feePct / 100) * (discountCup > 0 ? 0.8 : 1);
+              if (Number(e.target.value) > 0 && unit > 0) setCompletions(Math.floor(Number(e.target.value) / unit));
+            }} />
+
           <span style={stepLabel}>Volumen de tráfico (cupos)</span>
           <div style={{ display: 'flex', gap: '10px', marginBottom: '18px' }}>
-            <button type="button" onClick={() => setCompletions(p => Math.max(10, Number(p) - 10))} style={counterBtn}>-</button>
+            <button type="button" onClick={() => setCompletions(p => Math.max(minSlots, Number(p) - 10))} style={counterBtn}>-</button>
             <input
               type="number"
               value={completions}
               onChange={(e) => setCompletions(e.target.value === '' ? '' : Number(e.target.value))}
-              onBlur={(e) => setCompletions(Math.max(10, Number(e.target.value) || 10))}
+              onBlur={(e) => setCompletions(Math.max(minSlots, Number(e.target.value) || minSlots))}
               style={counterInput}
             />
             <button type="button" onClick={() => setCompletions(p => Number(p) + 10)} style={counterBtn}>+</button>
           </div>
 
           <span style={stepLabel}>Pago por usuario ($CUP)</span>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+            {[['Básico', 1], ['Rápido', 3], ['Turbo', 8]].map(([label, value]) => {
+              const amount = Math.min(maxReward, Math.max(minReward, value));
+              return (
+                <button key={label} type="button" onClick={() => setRewardPerCup(amount)}
+                  style={{ flex: 1, padding: '8px 4px', borderRadius: '10px', border: kubaLine, fontSize: '11px', fontWeight: '800',
+                    background: Number(rewardPerCup) === amount ? kubaGrad : '#090F17', color: Number(rewardPerCup) === amount ? '#070C12' : '#94A3B8' }}>
+                  {label} · {amount} CUP
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ fontSize: '11px', color: '#94A3B8', marginBottom: '8px' }}>
+            Permitido: {minReward} a {maxReward} CUP. Pagar más suele completar la campaña antes.
+          </div>
           <div style={{ display: 'flex', gap: '10px', marginBottom: '18px' }}>
             <button type="button" onClick={() => safeSetReward(Number(rewardPerCup) - 1)} style={counterBtn}>-</button>
             <input
               type="number"
               step="0.5"
-              min="1"
+              min={minReward}
               value={rewardPerCup}
               onChange={(e) => setRewardPerCup(e.target.value === '' ? '' : Number(e.target.value))}
               onBlur={(e) => safeSetReward(e.target.value)}
@@ -471,13 +497,15 @@ export default function AdsWizard({ props }) {
               <span style={{ color: '#F1F5F9', fontWeight: '700' }}>{baseCostCup.toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-              <span style={{ color: '#94A3B8' }}>Distribución Matriz (20%):</span>
-              <span style={{ color: '#F1F5F9', fontWeight: '700' }}>{referralFeeCup.toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP</span>
+              <span style={{ color: '#94A3B8' }}>Comisión de la plataforma ({feePct}%):</span>
+              <span style={{ color: '#F1F5F9', fontWeight: '700' }}>{adminFeeCup.toFixed(2)} $CUP</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-              <span style={{ color: '#94A3B8' }}>Fee Operativo (10%):</span>
-              <span style={{ color: '#F1F5F9', fontWeight: '700' }}>{adminFeeCup.toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP</span>
-            </div>
+            {discountCup > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#4ADE80' }}>
+                <span>✔️ Descuento Partner (20%):</span>
+                <span style={{ fontWeight: '700' }}>−{discountCup.toFixed(2)} $CUP</span>
+              </div>
+            )}
             <div style={{ marginTop: '6px', paddingTop: '10px', borderTop: '1px dashed rgba(56, 189, 248, 0.25)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontWeight: '800', fontSize: '11px', color: '#38BDF8', textTransform: 'uppercase' }}>Inversión Requerida</span>
               <div style={{ textAlign: 'right' }}>
@@ -489,8 +517,9 @@ export default function AdsWizard({ props }) {
             </div>
           </div>
 
+          {budgetError && <div style={{ color: '#FBBF24', fontSize: '12px', marginBottom: '10px', textAlign: 'center' }}>{budgetError}</div>}
           {depositBalanceUsdt >= totalUsdtCost ? (
-            <button type="button" onClick={handleCreateTaskWithVault} disabled={isGenerating} style={kubaBtn}>
+            <button type="button" onClick={handleCreateTaskWithVault} disabled={isGenerating || Boolean(budgetError)} style={kubaBtn}>
               {isGenerating ? 'PROCESANDO...' : 'ACTIVAR CAMPAÑA'}
             </button>
           ) : (
