@@ -61,7 +61,9 @@ export async function getGlobalStats() {
 export async function handlePublicDataActions(action, targetId, reqBody) {
   if (action === 'partner-status') {
     const { data } = await supabase.from('partners').select('channel, status').eq('user_id', String(targetId)).maybeSingle();
-    return { status: 200, body: { success: true, partner: data } };
+    const { data: featured } = await supabase.from('partners').select('channel').eq('status', 'approved')
+      .order('subscribers', { ascending: false }).limit(10);
+    return { status: 200, body: { success: true, partner: data, featured: (featured || []).map((p) => p.channel) } };
   }
 
   if (action === 'partner-apply') {
