@@ -1,3 +1,4 @@
+import { getRules } from '../utils/rules.js';
 import { supabase } from '../utils/supabase.js';
 import { extractTelegramUsername, checkMembership, checkAdminStatusDetailed, ADMIN_IDS } from '../utils/telegram.js';
 
@@ -293,7 +294,13 @@ export async function handleTaskActions(action, targetId, reqBody) {
 
       // Partners: 20% de descuento. El factor queda guardado para reembolsos y ediciones
       const { data: creator } = await supabase.from('users').select('is_partner').eq('id', targetId).maybeSingle();
-      const feeFactor = creator?.is_partner ? 1.04 : 1.30;
+      const rules = await getRules();
+      const rewardCup = rew * rules.cupRate;
+      if (rewardCup < rules.task_min_reward_cup - 0.01 || rewardCup > rules.task_max_reward_cup + 0.01) {
+        return { status: 400, body: { success: false, error: `El precio por tarea debe estar entre ${rules.task_min_reward_cup} y ${rules.task_max_reward_cup} CUP.` } };
+      }
+      if (count < rules.task_min_slots) return { status: 400, body: { success: false, error: `Mínimo ${rules.task_min_slots} cupos.` } };
+      const feeFactor = (1 + rules.task_commission_pct / 100) * (creator?.is_partner ? 0.8 : 1);
       const totalCost = round4(count * rew * feeFactor);
       if (!(totalCost > 0)) return { status: 400, body: { success: false, error: 'Costo de campaña inválido.' } };
 
