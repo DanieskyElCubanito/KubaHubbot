@@ -262,7 +262,20 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
 
   const numericWithdrawCup = Number(withdrawAmount) || 0;
   const grossCup = numericWithdrawCup;
-  const cupFee = cupChannel === 'card' ? grossCup * 0.005 : 1;
+  const [rules, setRules] = useState(null);
+  useEffect(() => {
+    fetch('/api', { method: 'POST', headers: apiHeaders, body: JSON.stringify({ action: 'get-rules' }) })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d.success) return;
+        setRules(d.rules);
+        setMinWithdrawalCup(d.rules.min_withdraw_cup);
+      })
+      .catch(() => {});
+  }, []);
+  const feePct = withdrawMethod !== 'cup' ? (rules?.fee_gram_pct || 0)
+    : cupChannel === 'card' ? (rules?.fee_card_pct || 0) : (rules?.fee_mitransfer_pct || 0);
+  const cupFee = grossCup * feePct / 100;
   const netCup = Math.max(0, grossCup - cupFee);
 
   const handleWatchProgressAd = () => {
@@ -338,7 +351,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
       return toast.error(tr('bank_err_insufficient', 'Saldo insuficiente.'));
     }
 
-    if (withdrawMethod === 'cup' && grossCup <= cupFee) {
+    if (withdrawMethod === 'cup' && grossCup > 0 && grossCup <= cupFee) {
       return toast.error('El monto en $CUP es menor o igual a la comisión del método.');
     }
 
@@ -694,6 +707,12 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
             </button>
           </div>
 
+          {withdrawMethod !== 'cup' && feePct > 0 && grossCup > 0 && (
+            <div style={{ fontSize: 12, color: '#94A3B8', margin: '8px 0' }}>
+              Comisión {feePct}%: {cupFee.toFixed(2)} CUP · Recibes el equivalente a <strong style={{ color: '#38BDF8' }}>{netCup.toFixed(2)} CUP</strong> en GRAM
+            </div>
+          )}
+
           {withdrawMethod === 'cup' && (
             <div
               style={{
@@ -713,7 +732,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                <span>Comisión ({cupChannel === 'card' ? '0.5%' : 'Fija 1 CUP'}):</span>
+                <span>Comisión ({feePct}%):</span>
                 <strong style={{ color: '#38BDF8' }}>{cupFee.toFixed(2)} CUP</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid rgba(56, 189, 248, 0.18)', paddingTop: '6px' }}>
