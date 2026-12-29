@@ -90,6 +90,11 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
     return { status: 200, body: { success: true, partner: { channel, status: 'pending' } } };
   }
 
+  if (action === 'get-rules') {
+    const { getRules } = await import('../utils/rules.js');
+    return { status: 200, body: { success: true, rules: await getRules() } };
+  }
+
   if (action === 'get-gram-price') {
     try {
       const { getTonPrice } = await import('../utils/blockchain.js');
