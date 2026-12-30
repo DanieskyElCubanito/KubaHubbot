@@ -219,8 +219,8 @@ export async function handleTaskActions(action, targetId, reqBody) {
 
         const mappedTasks = (allTasks || []).map(t => {
             const checked = CHECKED_TYPES.includes(t.type);
-            // El token del bot y el código secreto nunca salen del servidor
-            const { bot_token, validation_code, ...publicTask } = t;
+            // El código secreto nunca sale del servidor
+            const { validation_code, ...publicTask } = t;
             return {
                 ...publicTask,
                 validation_code: Boolean(validation_code),
@@ -283,7 +283,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
     }
 
     if (action === 'create-task') {
-      const { type, title, url, bot_token, completions_total, reward, validation_code } = reqBody;
+      const { type, title, url, completions_total, reward, validation_code } = reqBody;
       const cleanUrl = String(url || '').trim();
 
       const count = completions_total === undefined || completions_total === null ? 100 : Number(completions_total);
@@ -321,7 +321,7 @@ export async function handleTaskActions(action, targetId, reqBody) {
       const debit = await moveVault(targetId, cUser.deposit_balance, -totalCost);
       if (!debit.ok) return { status: 409, body: { success: false, error: debit.error } };
 
-      const { data: newTask, error } = await supabase.from('tasks').insert([{ creator_id: targetId, type, title, url: cleanUrl, bot_token: bot_token || null, completions_total: count, completions_done: 0, reward: rew, total_cost: totalCost, fee_factor: feeFactor, status: 'active', validation_code: validation_code || null }]).select().single();
+      const { data: newTask, error } = await supabase.from('tasks').insert([{ creator_id: targetId, type, title, url: cleanUrl, completions_total: count, completions_done: 0, reward: rew, total_cost: totalCost, fee_factor: feeFactor, status: 'active', validation_code: validation_code || null }]).select().single();
       if (error) {
         const back = await moveVault(targetId, debit.newBalance, totalCost);
         if (!back.ok) return { status: 500, body: { success: false, error: 'Fallo BD. No se pudo devolver el cobro a tu bóveda: avisa al soporte.' } };
