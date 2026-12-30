@@ -104,8 +104,6 @@ export default function AdsWizard({ props }) {
     setTaskType,
     targetUrl,
     setTargetUrl,
-    botToken,
-    setBotToken,
     validationCode,
     setValidationCode,
     completions,
@@ -387,25 +385,6 @@ export default function AdsWizard({ props }) {
       )}
 
       {/* Paso 3: Token de Bot */}
-      {currentStepId === 'token' && (
-        <div>
-          <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#F1F5F9', margin: '0 0 12px 0' }}>
-            AUTENTICACIÓN DEL BOT
-          </h3>
-          <div style={slateCard}>
-            <p style={{ color: '#94A3B8', fontSize: '12px', margin: '0 0 12px 0', lineHeight: '1.5' }}>
-              Opcional: agrega el token de @BotFather si deseas verificación adicional del bot.
-            </p>
-            <input style={slateInput} placeholder="Token de @BotFather" value={botToken} onChange={(e) => setBotToken(e.target.value)} />
-          </div>
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button type="button" onClick={nextStep} style={{ ...ghostSlateBtn, flex: 1 }}>OMITIR</button>
-            <button type="button" onClick={nextStep} style={{ ...kubaBtn, flex: 1 }}>CONTINUAR</button>
-          </div>
-        </div>
-      )}
-
-      {/* Paso 4: Presupuesto */}
       {currentStepId === 'budget' && (
         <div style={slateCard}>
           <h2 style={{ margin: '0 0 14px 0', fontSize: '16px', fontWeight: '800', color: '#F1F5F9' }}>
