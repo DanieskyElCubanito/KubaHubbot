@@ -229,6 +229,42 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
         return { status: 200, body: { success: true } };
     }
 
+    if (action === 'admin-verify-partner') {
+        const userId = String(reqBody?.targetId || '');
+        const { data: partner } = await supabase.from('partners').select('channel').eq('user_id', userId).maybeSingle();
+        if (!partner) return { status: 404, body: { success: false, error: 'Partner no encontrado.' } };
+        const api = async (method) => {
+            const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, { signal: AbortSignal.timeout(6000) });
+            return r.json();
+        };
+        try {
+            const since = Date.now() - 7 * 86400000;
+            const [me, members, html, active] = await Promise.all([
+                api('getMe'),
+                api(`getChatMemberCount?chat_id=${partner.channel}`),
+                fetch(`https://t.me/s/${partner.channel.slice(1)}`, { signal: AbortSignal.timeout(6000) }).then(r => r.text()),
+                supabase.from('users').select('id', { count: 'exact', head: true })
+                    .eq('referred_by', userId).gt('activated_at', new Date(since).toISOString())
+            ]);
+            const bot = me.ok ? me.result.username.toLowerCase() : null;
+            const admin = me.ok ? await api(`getChatMember?chat_id=${partner.channel}&user_id=${me.result.id}`) : {};
+            // Publicaciones de los últimos 7 días que enlazan o mencionan al bot
+            const posts = !bot ? [] : html.split('tgme_widget_message_wrap').slice(1).map((block) => ({
+                date: block.match(/<time datetime="([^"]+)"/)?.[1],
+                id: block.match(/data-post="([^"]+)"/)?.[1],
+                promo: block.toLowerCase().includes(bot)
+            })).filter((p) => p.promo && p.id && Date.parse(p.date) > since);
+            return { status: 200, body: { success: true, check: {
+                subscribers: members.ok ? members.result : null,
+                botIsAdmin: Boolean(admin.ok) && admin.result.status === 'administrator',
+                activeInvitees: active.count || 0,
+                posts: posts.map((p) => ({ url: `https://t.me/${p.id}`, date: p.date }))
+            } } };
+        } catch (error) {
+            return { status: 502, body: { success: false, error: 'No se pudo consultar el canal: ' + error.message } };
+        }
+    }
+
     if (action === 'admin-summary') {
         const all = async (table, cols, filter) => {
             const rows = [];
