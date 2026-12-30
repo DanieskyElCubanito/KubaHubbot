@@ -3,7 +3,7 @@ import { ui } from './adminStyles.jsx';
 
 const GROUPS = [
   ['Comisiones de retiro (%)', [['fee_mitransfer_pct', 'CUP MiTransfer'], ['fee_card_pct', 'CUP tarjeta'], ['fee_gram_pct', 'GRAM']]],
-  ['Requisitos para retirar', [['min_withdraw_cup', 'Mínimo en CUP'], ['req_missions', 'Misiones completadas'], ['req_ads', 'Anuncios hoy'], ['req_refs', 'o referidos activos']]],
+  ['Requisitos para retirar', [['min_withdraw_cup', 'Mínimo en CUP'], ['req_missions', 'Misiones completadas'], ['req_ads', 'Anuncios hoy (0 = no pedir)'], ['req_refs', 'Referidos activos (0 = no pedir)']]],
   ['Creación de tareas', [['task_min_reward_cup', 'Precio mínimo (CUP)'], ['task_max_reward_cup', 'Precio máximo (CUP)'], ['task_min_slots', 'Cupos mínimos'], ['task_commission_pct', 'Tu comisión (%)']]],
   ['Canales de partners', [['partner_task_reward_cup', 'Recompensa (CUP)'], ['partner_task_slots', 'Cupos']]]
 ];
