@@ -132,10 +132,11 @@ export async function handleBankingActions(action, targetId, reqBody) {
         if ((missionCount || 0) < rules.req_missions) {
             return { status: 400, body: { success: false, error: `Requisito: completar ${rules.req_missions} misiones.` } };
         }
-        // Basta con cumplir anuncios o referidos; un 0 desactiva esa opción
+        // Cada requisito es obligatorio; un 0 lo desactiva
         const needs = [[adsCount, rules.req_ads, 'anuncios hoy'], [refCount, rules.req_refs, 'referidos activos']].filter((n) => n[1] > 0);
-        if (needs.length && !needs.some(([have, need]) => (have || 0) >= need)) {
-            return { status: 400, body: { success: false, error: `Requisito: ${needs.map(([, need, label]) => `${need} ${label}`).join(' o ')}.` } };
+        const missing = needs.filter(([have, need]) => (have || 0) < need);
+        if (missing.length) {
+            return { status: 400, body: { success: false, error: `Requisito: ${missing.map(([, need, label]) => `${need} ${label}`).join(' y ')}.` } };
         }
 
         // 3. Verificación del usuario y bloqueo de cambio de billetera TON
