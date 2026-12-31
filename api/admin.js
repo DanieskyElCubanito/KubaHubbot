@@ -229,6 +229,21 @@ async function runAdminAction(action, targetId, reqBody, verifiedUserId) {
         return { status: 200, body: { success: true } };
     }
 
+    if (action === 'admin-review-post') {
+        const userId = String(reqBody?.targetId || '');
+        const { data: partner } = await supabase.from('partners').select('pending_post').eq('user_id', userId).maybeSingle();
+        if (!partner?.pending_post) return { status: 409, body: { success: false, error: 'No hay publicación pendiente.' } };
+        const approved = reqBody?.reason === 'approved';
+        const changes = approved
+            ? { pending_post: null, status: 'approved', warned: false, expires_at: new Date(Date.now() + 7 * 86400000).toISOString(), last_post: Number(partner.pending_post.split('/').pop()) }
+            : { pending_post: null };
+        const { error } = await supabase.from('partners').update(changes).eq('user_id', userId);
+        if (error) return { status: 500, body: { success: false, error: error.message } };
+        if (approved) await supabase.from('users').update({ is_partner: true }).eq('id', userId);
+        await notifyUser(userId, approved ? '✅ Publicación aprobada: tu estatus Partner sigue 7 días más.' : '❌ Tu publicación no fue aprobada. Envía otra que hable de la app.');
+        return { status: 200, body: { success: true } };
+    }
+
     if (action === 'admin-verify-partner') {
         const userId = String(reqBody?.targetId || '');
         const { data: partner } = await supabase.from('partners').select('channel').eq('user_id', userId).maybeSingle();
