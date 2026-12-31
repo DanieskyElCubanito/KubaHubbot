@@ -22,6 +22,21 @@ export default function PartnerCard() {
     call({ action: 'partner-status' }).then((d) => { setPartner(d.partner || null); setFeatured(d.featured || []); }).catch(() => {});
   }, []);
 
+  const renew = async () => {
+    setBusy(true);
+    setMessage('');
+    try {
+      const d = await call({ action: 'partner-renew' });
+      if (d.success) { setPartner(d.partner); setMessage('✅ Renovado por 7 días.'); }
+      else setMessage(d.error);
+    } catch {
+      setMessage('Sin conexión. Inténtalo de nuevo.');
+    }
+    setBusy(false);
+  };
+  const daysLeft = Math.max(0, Math.ceil((Date.parse(partner?.expires_at) - Date.now()) / 86400000)) || 0;
+  const member = ['approved', 'paused'].includes(partner?.status);
+
   const apply = async () => {
     setBusy(true);
     setMessage('');
@@ -38,8 +53,16 @@ export default function PartnerCard() {
   return (
     <div style={box}>
       <strong style={{ color: '#F1F5F9', fontSize: 14 }}>🤝 Programa Partners</strong>
-      {partner?.status === 'approved' ? (
-        <p>✔️ Eres Partner con {partner.channel}. Comisión doble, hasta 1.000 CUP al día, 20% de descuento en tus campañas (se aplica al cobrar) y tu canal destacado.</p>
+      {member ? (
+        <>
+          {partner.status === 'approved'
+            ? <p>✔️ Partner con {partner.channel}. Te quedan <strong style={{ color: '#38BDF8' }}>{daysLeft} día(s)</strong>.</p>
+            : <p style={{ color: '#FBBF24' }}>⏸️ En pausa: publica sobre la app en {partner.channel} y verifica para reactivar.</p>}
+          <button type="button" onClick={renew} disabled={busy}
+            style={{ width: '100%', padding: 11, borderRadius: 10, border: 0, background: '#38BDF8', color: '#070C12', fontWeight: 800 }}>
+            {busy ? 'Revisando tu canal…' : '✅ Verificar publicación'}
+          </button>
+        </>
       ) : partner?.status === 'pending' ? (
         <p>⏳ Solicitud de {partner.channel} en revisión.</p>
       ) : (
