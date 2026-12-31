@@ -1,52 +1,36 @@
-import { useEffect, useState } from 'react';
-import { ui } from './adminStyles.jsx';
+import { supabase } from './supabase.js';
 
-const GROUPS = [
-  ['Comisiones de retiro (%)', [['fee_mitransfer_pct', 'CUP MiTransfer'], ['fee_card_pct', 'CUP tarjeta'], ['fee_gram_pct', 'GRAM']]],
-  ['Requisitos para retirar', [['min_withdraw_cup', 'Mínimo en CUP'], ['req_missions', 'Misiones completadas'], ['req_ads', 'Anuncios hoy (0 = no pedir)'], ['req_refs', 'Referidos activos (0 = no pedir)']]],
-  ['Creación de tareas', [['task_min_reward_cup', 'Precio mínimo (CUP)'], ['task_max_reward_cup', 'Precio máximo (CUP)'], ['task_min_slots', 'Cupos mínimos'], ['task_commission_pct', 'Tu comisión (%)']]],
-  ['Ruleta', [['wheel_budget_cup', 'Máximo a pagar al día (CUP)'], ['wheel_max_extra', 'Giros extra por misiones']]],
-  ['Ruleta: premios en CUP', [1, 2, 3, 4, 5, 6].map((n) => [`wheel_prize${n}`, `Premio ${n}`])],
-  ['Ruleta: peso de cada premio (más = sale más)', [1, 2, 3, 4, 5, 6].map((n) => [`wheel_weight${n}`, `Peso ${n}`])],
-  ['Canales de partners', [['partner_task_reward_cup', 'Recompensa (CUP)'], ['partner_task_slots', 'Cupos']]]
-];
+export const DEFAULT_RULES = {
+  fee_mitransfer_pct: 0, fee_card_pct: 0, fee_gram_pct: 10,
+  min_withdraw_cup: 150, req_ads: 5, req_refs: 5, req_missions: 0,
+  task_min_reward_cup: 0.3, task_max_reward_cup: 100, task_min_slots: 10, task_commission_pct: 30,
+  wheel_budget_cup: 500, wheel_max_extra: 3,
+  wheel_prize1: 0, wheel_prize2: 1, wheel_prize3: 2, wheel_prize4: 5, wheel_prize5: 10, wheel_prize6: 50,
+  wheel_weight1: 30, wheel_weight2: 30, wheel_weight3: 20, wheel_weight4: 12, wheel_weight5: 7, wheel_weight6: 1
+};
 
-export default function RulesSection({ apiHeaders }) {
-  const [rules, setRules] = useState(null);
-  const [message, setMessage] = useState('');
-
-  const call = async (body) => {
-    const res = await fetch('/api', { method: 'POST', headers: apiHeaders, body: JSON.stringify(body) });
-    const json = await res.json();
-    if (!json.success) throw new Error(json.error);
-    return json;
+export async function getRules() {
+  const { data } = await supabase.from('system_settings')
+    .select('rules, cup_rate, partner_task_reward_cup, partner_task_slots').eq('id', 1).maybeSingle();
+  return {
+    ...DEFAULT_RULES, ...(data?.rules || {}),
+    partner_task_reward_cup: Number(data?.partner_task_reward_cup ?? 5),
+    partner_task_slots: Number(data?.partner_task_slots ?? 500),
+    cupRate: Number(data?.cup_rate) || 300
   };
+}
 
-  useEffect(() => { call({ action: 'admin-get-rules' }).then((j) => setRules(j.rules)).catch((e) => setMessage(e.message)); }, []);
-
-  const save = () => {
-    setMessage('Guardando…');
-    call({ action: 'admin-set-rules', update: rules }).then(() => setMessage('✅ Reglas guardadas.')).catch((e) => setMessage(e.message));
-  };
-
-  if (!rules) return <div style={ui.card}>{message || 'Cargando…'}</div>;
-
-  return (
-    <div style={ui.card}>
-      {GROUPS.map(([title, fields]) => (
-        <div key={title} style={{ marginBottom: 16 }}>
-          <strong>{title}</strong>
-          {fields.map(([key, label]) => (
-            <label key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 8, fontSize: 12 }}>
-              <span>{label}</span>
-              <input type="number" min="0" step="any" value={rules[key]} style={{ ...ui.input, width: 100, marginBottom: 0 }}
-                onChange={(e) => setRules({ ...rules, [key]: e.target.value })} />
-            </label>
-          ))}
-        </div>
-      ))}
-      <button type="button" onClick={save} style={ui.btn}>Guardar reglas</button>
-      {message && <p style={{ fontSize: 12, color: '#94A3B8' }}>{message}</p>}
-    </div>
-  );
+export async function saveRules(input) {
+  const current = await getRules();
+  const next = {};
+  for (const key of [...Object.keys(DEFAULT_RULES), 'partner_task_reward_cup', 'partner_task_slots']) {
+    const n = Number(input?.[key] ?? current[key]);
+    if (!Number.isFinite(n) || n < 0 || (key.endsWith('_pct') && n > 90)) throw new Error(`Valor no válido: ${key}`);
+    next[key] = n;
+  }
+  if (next.task_min_reward_cup > next.task_max_reward_cup) throw new Error('El precio mínimo supera al máximo.');
+  const { partner_task_reward_cup, partner_task_slots, ...rules } = next;
+  const { error } = await supabase.from('system_settings')
+    .update({ rules, partner_task_reward_cup, partner_task_slots: Math.round(partner_task_slots) }).eq('id', 1);
+  if (error) throw new Error(error.message);
 }
