@@ -3,7 +3,10 @@ import { supabase } from './supabase.js';
 export const DEFAULT_RULES = {
   fee_mitransfer_pct: 0, fee_card_pct: 0, fee_gram_pct: 10,
   min_withdraw_cup: 150, req_ads: 5, req_refs: 5, req_missions: 0,
-  task_min_reward_cup: 0.3, task_max_reward_cup: 100, task_min_slots: 10, task_commission_pct: 30
+  task_min_reward_cup: 0.3, task_max_reward_cup: 100, task_min_slots: 10, task_commission_pct: 30,
+  wheel_budget_cup: 500, wheel_max_extra: 3,
+  wheel_prize1: 0, wheel_prize2: 1, wheel_prize3: 2, wheel_prize4: 5, wheel_prize5: 10, wheel_prize6: 50,
+  wheel_weight1: 30, wheel_weight2: 30, wheel_weight3: 20, wheel_weight4: 12, wheel_weight5: 7, wheel_weight6: 1
 };
 
 export async function getRules() {
