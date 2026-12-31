@@ -60,10 +60,42 @@ export async function getGlobalStats() {
 
 export async function handlePublicDataActions(action, targetId, reqBody) {
   if (action === 'partner-status') {
-    const { data } = await supabase.from('partners').select('channel, status').eq('user_id', String(targetId)).maybeSingle();
+    const { data } = await supabase.from('partners').select('channel, status, expires_at').eq('user_id', String(targetId)).maybeSingle();
     const { data: featured } = await supabase.from('partners').select('channel').eq('status', 'approved')
       .order('subscribers', { ascending: false }).limit(10);
     return { status: 200, body: { success: true, partner: data, featured: (featured || []).map((p) => p.channel) } };
+  }
+
+  if (action === 'partner-renew') {
+    const fail = (error) => ({ status: 400, body: { success: false, error } });
+    const { data: partner } = await supabase.from('partners').select('channel, status, last_post')
+      .eq('user_id', String(targetId)).maybeSingle();
+    if (!['approved', 'paused'].includes(partner?.status)) return fail('No tienes un estatus de partner para renovar.');
+
+    const { BOT_TOKEN } = await import('../utils/telegram.js');
+    let found = 0;
+    try {
+      const me = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getMe`, { signal: AbortSignal.timeout(6000) })).json();
+      const bot = me.result.username.toLowerCase();
+      const html = await (await fetch(`https://t.me/s/${partner.channel.slice(1)}`, { signal: AbortSignal.timeout(6000) })).text();
+      const since = Date.now() - 7 * 86400000;
+      // La publicación más nueva sobre la app; cada una vale una sola vez
+      for (const block of html.split('tgme_widget_message_wrap').slice(1)) {
+        const date = Date.parse(block.match(/<time datetime="([^"]+)"/)?.[1]);
+        const num = Number(block.match(/data-post="[^"]+\/(\d+)"/)?.[1]);
+        if (date > since && num > found && block.toLowerCase().includes(bot)) found = num;
+      }
+    } catch {
+      return fail('No se pudo leer tu canal. Inténtalo en unos minutos.');
+    }
+    if (found <= Number(partner.last_post || 0)) return fail('No encontré una publicación nueva sobre la app. Publica con tu enlace y vuelve a verificar.');
+
+    const expires_at = new Date(Date.now() + 7 * 86400000).toISOString();
+    const { error } = await supabase.from('partners').update({ status: 'approved', expires_at, last_post: found, warned: false })
+      .eq('user_id', String(targetId));
+    if (error) return fail('No se pudo renovar.');
+    await supabase.from('users').update({ is_partner: true }).eq('id', String(targetId));
+    return { status: 200, body: { success: true, partner: { channel: partner.channel, status: 'approved', expires_at } } };
   }
 
   if (action === 'partner-apply') {
@@ -83,7 +115,7 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
     if (!members.ok || members.result < 1000) return fail('El canal necesita al menos 1.000 suscriptores.');
 
     const { data: current } = await supabase.from('partners').select('status').eq('user_id', String(targetId)).maybeSingle();
-    if (current?.status === 'approved') return fail('Ya eres partner.');
+    if (['approved', 'paused'].includes(current?.status)) return fail('Ya eres partner. Usa «Verificar publicación».');
     const { error } = await supabase.from('partners')
       .upsert({ user_id: String(targetId), channel, subscribers: members.result, status: 'pending' });
     if (error) return fail('No se pudo enviar. ¿Ese canal ya está registrado?');
