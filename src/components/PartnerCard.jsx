@@ -16,18 +16,18 @@ export default function PartnerCard() {
   const [channel, setChannel] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [featured, setFeatured] = useState([]);
+  const [link, setLink] = useState('');
 
   useEffect(() => {
-    call({ action: 'partner-status' }).then((d) => { setPartner(d.partner || null); setFeatured(d.featured || []); }).catch(() => {});
+    call({ action: 'partner-status' }).then((d) => setPartner(d.partner || null)).catch(() => {});
   }, []);
 
   const renew = async () => {
     setBusy(true);
     setMessage('');
     try {
-      const d = await call({ action: 'partner-renew' });
-      if (d.success) { setPartner(d.partner); setMessage('✅ Renovado por 7 días.'); }
+      const d = await call({ action: 'partner-renew', link });
+      if (d.success) { setPartner((p) => ({ ...p, pending_post: link })); setLink(''); }
       else setMessage(d.error);
     } catch {
       setMessage('Sin conexión. Inténtalo de nuevo.');
@@ -57,11 +57,19 @@ export default function PartnerCard() {
         <>
           {partner.status === 'approved'
             ? <p>✔️ Partner con {partner.channel}. Te quedan <strong style={{ color: '#38BDF8' }}>{daysLeft} día(s)</strong>.</p>
-            : <p style={{ color: '#FBBF24' }}>⏸️ En pausa: publica sobre la app en {partner.channel} y verifica para reactivar.</p>}
-          <button type="button" onClick={renew} disabled={busy}
-            style={{ width: '100%', padding: 11, borderRadius: 10, border: 0, background: '#38BDF8', color: '#070C12', fontWeight: 800 }}>
-            {busy ? 'Revisando tu canal…' : '✅ Verificar publicación'}
-          </button>
+            : <p style={{ color: '#FBBF24' }}>⏸️ En pausa: publica sobre la app en {partner.channel} y envía el enlace para reactivar.</p>}
+          {partner.pending_post ? (
+            <p>⏳ Publicación enviada, en revisión.</p>
+          ) : (
+            <>
+              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://t.me/tucanal/123"
+                style={{ width: '100%', boxSizing: 'border-box', padding: 11, borderRadius: 10, border: '1px solid #27547a', background: '#090F17', color: '#F1F5F9', marginBottom: 8 }} />
+              <button type="button" onClick={renew} disabled={busy || !link.trim()}
+                style={{ width: '100%', padding: 11, borderRadius: 10, border: 0, background: '#38BDF8', color: '#070C12', fontWeight: 800 }}>
+                {busy ? 'Enviando…' : '📨 Enviar publicación'}
+              </button>
+            </>
+          )}
         </>
       ) : partner?.status === 'pending' ? (
         <p>⏳ Solicitud de {partner.channel} en revisión.</p>
@@ -75,18 +83,6 @@ export default function PartnerCard() {
             {busy ? 'Comprobando…' : 'Solicitar ser Partner'}
           </button>
         </>
-      )}
-      {featured.length > 0 && (
-        <div style={{ marginTop: 14 }}>
-          <strong style={{ color: '#F1F5F9' }}>⭐ Canales destacados</strong>
-          {featured.map((name) => (
-            <button key={name} type="button"
-              onClick={() => window.Telegram?.WebApp?.openTelegramLink(`https://t.me/${name.slice(1)}`)}
-              style={{ display: 'flex', width: '100%', justifyContent: 'space-between', marginTop: 8, padding: 11, borderRadius: 10, border: '1px solid #27547a', background: '#090F17', color: '#F1F5F9' }}>
-              <span>{name}</span><span style={{ color: '#38BDF8', fontWeight: 800 }}>Unirme</span>
-            </button>
-          ))}
-        </div>
       )}
       {message && <p style={{ color: '#FBBF24' }}>{message}</p>}
     </div>
