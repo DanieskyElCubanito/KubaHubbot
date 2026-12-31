@@ -1,3 +1,4 @@
+import WheelCard from './WheelCard.jsx';
 import React, { useState, useEffect } from 'react';
 import WebApp from '@twa-dev/sdk';
 import ProfileHeader from './ProfileHeader';
@@ -131,6 +132,8 @@ export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, 
         setLang={setLang}
         appConfig={appConfig}
       />
+
+      <WheelCard setUserData={setUserData} />
 
       {/* Datos Globales (2x2) */}
       <div style={cardStyle}>
