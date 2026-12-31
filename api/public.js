@@ -107,6 +107,12 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
     return { status: 200, body: { success: true, partner: { channel, status: 'pending' } } };
   }
 
+  if (action === 'wheel-status' || action === 'wheel-spin') {
+    const { data, error } = await supabase.rpc('spin_wheel', { p_user: String(targetId), p_spin: action === 'wheel-spin' });
+    if (error || !data?.ok) return { status: 400, body: { success: false, error: data?.error || 'La ruleta no está disponible.' } };
+    return { status: 200, body: { success: true, wheel: data } };
+  }
+
   if (action === 'get-rules') {
     const { getRules } = await import('../utils/rules.js');
     return { status: 200, body: { success: true, rules: await getRules() } };
