@@ -60,10 +60,8 @@ export async function getGlobalStats() {
 
 export async function handlePublicDataActions(action, targetId, reqBody) {
   if (action === 'partner-status') {
-    const { data } = await supabase.from('partners').select('channel, status, expires_at').eq('user_id', String(targetId)).maybeSingle();
-    const { data: featured } = await supabase.from('partners').select('channel').eq('status', 'approved')
-      .order('subscribers', { ascending: false }).limit(10);
-    return { status: 200, body: { success: true, partner: data, featured: (featured || []).map((p) => p.channel) } };
+    const { data } = await supabase.from('partners').select('channel, status, expires_at, pending_post').eq('user_id', String(targetId)).maybeSingle();
+    return { status: 200, body: { success: true, partner: data } };
   }
 
   if (action === 'partner-renew') {
@@ -72,30 +70,17 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
       .eq('user_id', String(targetId)).maybeSingle();
     if (!['approved', 'paused'].includes(partner?.status)) return fail('No tienes un estatus de partner para renovar.');
 
-    const { BOT_TOKEN } = await import('../utils/telegram.js');
-    let found = 0;
-    try {
-      const me = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getMe`, { signal: AbortSignal.timeout(6000) })).json();
-      const bot = me.result.username.toLowerCase();
-      const html = await (await fetch(`https://t.me/s/${partner.channel.slice(1)}`, { signal: AbortSignal.timeout(6000) })).text();
-      const since = Date.now() - 7 * 86400000;
-      // La publicación más nueva sobre la app; cada una vale una sola vez
-      for (const block of html.split('tgme_widget_message_wrap').slice(1)) {
-        const date = Date.parse(block.match(/<time datetime="([^"]+)"/)?.[1]);
-        const num = Number(block.match(/data-post="[^"]+\/(\d+)"/)?.[1]);
-        if (date > since && num > found && block.toLowerCase().includes(bot)) found = num;
-      }
-    } catch {
-      return fail('No se pudo leer tu canal. Inténtalo en unos minutos.');
-    }
-    if (found <= Number(partner.last_post || 0)) return fail('No encontré una publicación nueva sobre la app. Publica con tu enlace y vuelve a verificar.');
+    // Solo enlaces a una publicación nueva del propio canal
+    const match = String(reqBody?.link || '').trim().match(/^(?:https?:\/\/)?t\.me\/([A-Za-z0-9_]+)\/(\d+)(?:\?.*)?$/);
+    if (!match || `@${match[1]}`.toLowerCase() !== partner.channel.toLowerCase()) return fail(`Pega el enlace de una publicación de ${partner.channel}.`);
+    if (Number(match[2]) <= Number(partner.last_post || 0)) return fail('Esa publicación ya se usó. Envía una nueva.');
 
-    const expires_at = new Date(Date.now() + 7 * 86400000).toISOString();
-    const { error } = await supabase.from('partners').update({ status: 'approved', expires_at, last_post: found, warned: false })
-      .eq('user_id', String(targetId));
-    if (error) return fail('No se pudo renovar.');
-    await supabase.from('users').update({ is_partner: true }).eq('id', String(targetId));
-    return { status: 200, body: { success: true, partner: { channel: partner.channel, status: 'approved', expires_at } } };
+    const link = `https://t.me/${match[1]}/${match[2]}`;
+    const { error } = await supabase.from('partners').update({ pending_post: link }).eq('user_id', String(targetId));
+    if (error) return fail('No se pudo enviar.');
+    const { notifyAdmin } = await import('../utils/telegram.js');
+    await notifyAdmin(`🤝 Publicación de partner por revisar: ${link}`).catch(() => {});
+    return { status: 200, body: { success: true } };
   }
 
   if (action === 'partner-apply') {
