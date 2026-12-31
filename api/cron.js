@@ -85,6 +85,15 @@ export default async function handler(req, res) {
             .select('id, user_id, public_wallet').eq('status', 'pending').gte('created_at', since).limit(200);
         if (qError) return res.status(500).json({ success: false, error: qError.message });
 
+        // Aviso a partners un día antes de pausarse
+        const { data: expiring } = await supabase.from('partners').select('user_id').eq('status', 'approved').eq('warned', false)
+            .lt('expires_at', new Date(Date.now() + 86400000).toISOString()).limit(5);
+        for (const p of expiring || []) {
+            const { notifyUser } = await import('../utils/telegram.js');
+            await notifyUser(p.user_id, '⏳ Tu estatus Partner se pausa en menos de 24 horas. Publica sobre la app y toca «Verificar publicación».').catch(() => {});
+            await supabase.from('partners').update({ warned: true }).eq('user_id', p.user_id);
+        }
+
         const started = Date.now();
         let credited = 0;
         // Orden aleatorio para que todas las órdenes tengan turno
