@@ -45,6 +45,12 @@ export default function PartnersSection({ apiHeaders }) {
     );
   };
 
+  const review = async (p, result) => {
+    setError('');
+    await call({ action: 'admin-review-post', targetId: p.user_id, reason: result }).catch((e) => setError(e.message));
+    load();
+  };
+
   const set = async (p, status, label) => {
     if (!await askConfirm(`¿${label} a ${p.channel}?`)) return;
     await call({ action: 'admin-set-partner', targetId: p.user_id, reason: status }).catch((e) => setError(e.message));
@@ -60,6 +66,15 @@ export default function PartnersSection({ apiHeaders }) {
         <div key={p.user_id} style={{ borderTop: '1px solid #1e2f44', padding: '10px 0', fontSize: 12 }}>
           <a href={`https://t.me/${p.channel.slice(1)}`} target="_blank" rel="noreferrer" style={{ color: '#38BDF8' }}>{p.channel}</a>
           <div style={{ color: '#94A3B8' }}>ID {p.user_id} · {p.subscribers} subs · {p.status}</div>
+          {p.pending_post && (
+            <div style={{ background: '#090F17', borderRadius: 10, padding: 10, marginTop: 8 }}>
+              <a href={p.pending_post} target="_blank" rel="noreferrer" style={{ color: '#FBBF24' }}>📨 Ver publicación por revisar</a>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button type="button" style={ui.btn} onClick={() => review(p, 'approved')}>Aprobar</button>
+                <button type="button" style={ui.btnDark} onClick={() => review(p, 'rejected')}>Rechazar</button>
+              </div>
+            </div>
+          )}
           <button type="button" style={{ ...ui.btnDark, marginTop: 8 }} onClick={() => verify(p)}>
             {checks[p.user_id] === 'loading' ? 'Verificando…' : '🔍 Verificar canal'}
           </button>
