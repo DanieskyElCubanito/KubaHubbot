@@ -1,6 +1,7 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "crons": [{ "path": "/api/reminder", "schedule": "0 14 * * *" }],
   "headers": [
     {
       "source": "/assets/(.*)",
