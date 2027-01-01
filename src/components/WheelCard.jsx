@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Rabbit } from './RabbitHome.jsx';
 
 const COLORS = ['#38BDF8', '#132A44', '#8B5CF6', '#132A44', '#F59E0B', '#EF4444'];
 
@@ -58,7 +59,7 @@ export default function WheelCard({ setUserData }) {
 
   return (
     <div style={{ margin: '14px 0', padding: 18, borderRadius: 22, textAlign: 'center', border: '1px solid #6D4AE0', background: 'linear-gradient(160deg,#2A1B66,#0D1520 75%)', boxShadow: '0 6px 0 #1b1145' }}>
-      <div style={{ fontSize: 17, fontWeight: 900, fontStyle: 'italic', color: '#FDE68A', marginBottom: 14 }}>★ RULETA DE LA SUERTE ★</div>
+      <div style={{ fontSize: 17, fontWeight: 900, fontStyle: 'italic', color: '#FDE68A', marginBottom: 14 }}>🥕 RULETA DEL CONEJO 🥕</div>
       <div style={{ position: 'relative', width: 230, height: 230, margin: '0 auto' }}>
         <div style={{ position: 'absolute', top: -8, left: '50%', marginLeft: -12, zIndex: 2, borderLeft: '12px solid transparent', borderRight: '12px solid transparent', borderTop: '24px solid #FDE68A' }} />
         <div style={{
@@ -72,13 +73,18 @@ export default function WheelCard({ setUserData }) {
             </div>
           ))}
         </div>
-        <div style={{ position: 'absolute', top: '50%', left: '50%', width: 54, height: 54, margin: -27, borderRadius: '50%', background: '#0D1520', border: '4px solid #FDE68A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>💎</div>
+        <div style={{ position: 'absolute', top: '50%', left: '50%', width: 54, height: 54, margin: -27, borderRadius: '50%', background: '#0D1520', border: '4px solid #FDE68A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>🥕</div>
       </div>
       <button type="button" onClick={spin} disabled={spinning || wheel.spins_left < 1}
-        style={{ width: '100%', marginTop: 16, padding: 14, border: 0, borderRadius: 14, fontSize: 15, fontWeight: 900, color: '#052e16', background: wheel.spins_left > 0 ? '#4ADE80' : '#475569', boxShadow: '0 5px 0 #166534' }}>
+        style={{ width: '100%', marginTop: 16, padding: 14, border: 0, borderRadius: 14, fontSize: 15, fontWeight: 900, color: wheel.spins_left > 0 ? '#052e16' : '#F1F5F9', background: wheel.spins_left > 0 ? '#4ADE80' : '#475569', boxShadow: '0 5px 0 #166534' }}>
         {spinning ? 'Girando…' : wheel.spins_left > 0 ? `GIRAR GRATIS (${wheel.spins_left})` : 'Vuelve mañana'}
       </button>
-      {message && <div style={{ marginTop: 12, fontWeight: 800, color: '#F1F5F9' }}>{message}</div>}
+      {message && (
+        <div style={{ marginTop: 12, fontWeight: 800, color: '#F1F5F9' }}>
+          {message.startsWith('🎉') && <div><Rabbit size={90} /></div>}
+          {message}
+        </div>
+      )}
       <div style={{ marginTop: 10, fontSize: 11, color: '#94A3B8' }}>Premios en CUP. Cada misión completada hoy da un giro extra (máx. {wheel.max_extra}).</div>
       <div style={{ marginTop: 4, fontSize: 10, color: '#64748B' }}>
         Probabilidades: {wheel.prizes.map((p, i) => `${p > 0 ? p : '✖'} = ${Math.round(wheel.weights[i] * 1000 / total) / 10}%`).join(' · ')}
