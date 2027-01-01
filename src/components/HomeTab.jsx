@@ -1,3 +1,4 @@
+import RabbitHome from './RabbitHome.jsx';
 import WheelCard from './WheelCard.jsx';
 import React, { useState, useEffect } from 'react';
 import WebApp from '@twa-dev/sdk';
