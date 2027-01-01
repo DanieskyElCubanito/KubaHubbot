@@ -133,6 +133,11 @@ export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, 
         setLang={setLang}
         appConfig={appConfig}
       />
+            <RabbitHome
+        cupBalance={cupBalance}
+        equivUsd={equivUsd}
+        onWithdraw={() => handleWalletAction('withdraw')}
+      />
 
       <WheelCard setUserData={setUserData} />
 
