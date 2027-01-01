@@ -126,6 +126,16 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
       return { status: 502, body: { success: false, error: e.message } };
     }
   }
+  
+    if (action === 'get-recent-payouts') {
+    const [{ data: rows }, { data: config }] = await Promise.all([
+      supabase.from('withdrawals').select('*').eq('status', 'completed').order('created_at', { ascending: false }).limit(5),
+      supabase.from('system_settings').select('cup_rate').eq('id', 1).maybeSingle()
+    ]);
+    const rate = Number(config?.cup_rate) > 0 ? Number(config.cup_rate) : 300;
+    const payouts = (rows || []).map((w) => ({ date: w.created_at, cup: Math.round(Number(w.net_cup) > 0 ? Number(w.net_cup) : Number(w.amount || 0) * rate) }));
+    return { status: 200, body: { success: true, payouts } };
+  }
 
   if (action === 'get-global-stats') {
     const stats = await getGlobalStats();
