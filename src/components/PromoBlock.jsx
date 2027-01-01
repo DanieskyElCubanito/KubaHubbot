@@ -62,7 +62,7 @@ export default function PromoBlock({ userData, onSuccess, t }) {
         const successMsg =
           data.message ||
           (rewardTgm
-            ? `Código canjeado: +${rewardTgm} $TGM`
+            ? `Código canjeado: +${Number(data.reward)} USD`
             : t?.('promo_success') || 'Código canjeado correctamente.');
 
         toast.success(successMsg, { id: tid });
