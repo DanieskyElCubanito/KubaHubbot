@@ -1,3 +1,4 @@
+import { Rabbit } from './RabbitHome.jsx';
 import PartnerCard from './PartnerCard.jsx';
 import React, { useState, useEffect, useCallback } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
@@ -172,6 +173,19 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
     setSysBonusCup(panelBonusCup);
   }, [panelBonusCup]);
 
+  // Meta para que un invitado sea activo (la del panel)
+  const [goal, setGoal] = useState({ missions: 3, days: 3 });
+  useEffect(() => {
+    fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': WebApp.initData || '' },
+      body: JSON.stringify({ action: 'get-rules' })
+    })
+      .then((r) => r.json())
+      .then((d) => { if (d.success) setGoal({ missions: Number(d.rules.ref_active_missions), days: Number(d.rules.ref_active_days) }); })
+      .catch(() => {});
+  }, []);
+
   const fetchReferrals = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
@@ -281,7 +295,7 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
 
   const handleShare = () => {
     if (!userId) return toast.error('Error al identificar la cuenta');
-    const text = t?.('share_text') || '¡Entra a KubaHub, completa misiones y gana $CUP con retiros en cripto!';
+    const text = t?.('share_text') || '¡Entra a KubaHub, completa misiones y gana CUP con retiros en cripto!';
     try {
       WebApp.openTelegramLink(
         `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(text)}`
@@ -312,11 +326,17 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
 
       <PartnerCard />
 
-      <div style={modernStyles.card}>
+      <div style={{ ...modernStyles.card, background: 'linear-gradient(160deg,#2A1B66,#17103F)', border: '3px solid #6D4AE0', boxShadow: '0 6px 0 #0E0A2E' }}>
+        <div style={{ textAlign: 'center', marginBottom: 12 }}>
+          <Rabbit size={84} mood={activeList.length > 0 ? 'party' : 'wave'} />
+          <div style={{ fontSize: 12, fontWeight: 800, color: '#FDE68A', marginTop: 4 }}>
+            {referralsList.length === 0 ? 'Tu madriguera está vacía. ¡Invita a un amigo!' : `${referralsList.length} conejito(s) en tu madriguera`}
+          </div>
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
           {Icons.network}
           <h4 style={{ margin: 0, color: '#F1F5F9', fontSize: '15px', fontWeight: '800', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
-            {t?.('ref_title') || 'RED DE AFILIADOS • KUBAHUB'}
+            TU MADRIGUERA
           </h4>
         </div>
 
@@ -373,7 +393,7 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
               {t?.('ref_earnings_title') || 'Comisiones Generadas'}
             </p>
             <p style={{ fontSize: '30px', fontWeight: '900', color: '#38BDF8', margin: 0 }}>
-              {cupEarnings.toLocaleString('en-US', { maximumFractionDigits: 2 })} <span style={{ fontSize: '13px', color: '#94A3B8' }}>$CUP</span>
+              {cupEarnings.toLocaleString('en-US', { maximumFractionDigits: 2 })} <span style={{ fontSize: '13px', color: '#94A3B8' }}>CUP</span>
             </p>
           </div>
           <div
@@ -437,27 +457,17 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
               const avatarLetter = ref.username ? ref.username.charAt(0).toUpperCase() : 'K';
 
               return (
-                <div key={ref.id || idx} style={modernStyles.refItem}>
+                <div key={ref.id || idx} style={{ ...modernStyles.refItem, background: '#1B1450', border: '2px solid #6D4AE0', borderRadius: 18, marginBottom: 12, flexShrink: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-                    <div
-                      style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '11px',
-                        background: ref.isActive ? kubaGrad : '#0D1520',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: ref.isActive ? '#070C12' : '#38BDF8',
-                        fontWeight: '800',
-                        fontSize: '15px',
-                        border: kubaBorder,
-                        flexShrink: 0
-                      }}
-                    >
-                      {avatarLetter}
+                    <div style={{ flexShrink: 0 }}>
+                      <Rabbit size={40} mood={ref.isActive ? 'party' : 'sleep'} />
                     </div>
                     <div style={{ minWidth: 0 }}>
+                      {!ref.isActive && !ref.isBlocked && (
+                        <div style={{ fontSize: 10, fontWeight: 800, color: '#FDE68A', marginBottom: 4 }}>
+                          🎯 {Math.min(ref.missions || 0, goal.missions)}/{goal.missions} misiones · 🔥 {Math.min(ref.streak_days || 0, goal.days)}/{goal.days} días
+                        </div>
+                      )}
                       <div style={{ color: '#F1F5F9', fontSize: '13px', fontWeight: '800', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {ref.username || t?.('operator') || 'Miembro'}
                       </div>
