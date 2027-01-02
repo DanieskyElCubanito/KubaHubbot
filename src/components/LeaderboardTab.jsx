@@ -92,6 +92,34 @@ const modernStyles = {
   }
 };
 
+// Podio de los 3 primeros: 2º a la izquierda, 1º en el centro, 3º a la derecha
+function Podium({ items, unit, prizes, myId }) {
+  const places = [[1, 74, '#CBD5E1', '🥈'], [0, 104, '#FBBF24', '👑'], [2, 56, '#FB923C', '🥉']];
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, marginBottom: 20 }}>
+      <style>{`@keyframes crownHop{50%{transform:translateY(-7px) rotate(-6deg)}}`}</style>
+      {places.map(([i, height, color, icon]) => {
+        const item = items[i];
+        const id = item?.userId ?? item?.user_id ?? item?.id;
+        const name = !item ? 'Libre' : item.username && item.username !== 'Usuario' ? `@${item.username}` : `ID: ${id}`;
+        const mine = item && String(id) === String(myId);
+        return (
+          <div key={i} style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+            <div style={{ fontSize: i === 0 ? 34 : 26, animation: i === 0 ? 'crownHop 1.6s ease-in-out infinite' : 'none' }}>{icon}</div>
+            <div style={{ fontSize: i === 0 ? 40 : 32 }}>{item ? '🐰' : '❔'}</div>
+            <div style={{ fontSize: 11, fontWeight: 800, color: mine ? '#4ADE80' : '#F1F5F9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', margin: '4px 0' }}>{name}</div>
+            <div style={{ height, borderRadius: '14px 14px 4px 4px', background: color, color: '#3B1F00', boxShadow: '0 5px 0 rgba(0,0,0,.5)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>
+              <span style={{ fontSize: 22 }}>{i + 1}</span>
+              {item && <span style={{ fontSize: 11 }}>{item.score ?? 0} {unit}</span>}
+              {prizes?.[i] && <span style={{ fontSize: 10 }}>{prizes[i]}</span>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function LeaderboardTab({ userData, t }) {
   const [tab, setTab] = useState('referrals');
   const [loading, setLoading] = useState(true);
@@ -375,8 +403,11 @@ export default function LeaderboardTab({ userData, t }) {
                   {t?.('lb_empty_tourney') || 'No hay participantes aún.'}
                 </div>
               ) : (
-                eventLeaderboard.map((item, index) => {
-                  const isTop3 = index < 3;
+                <>
+                <Podium items={eventLeaderboard} unit="pts" prizes={prizeList} myId={userData?.id} />
+                {eventLeaderboard.slice(3).map((item, i) => {
+                  const index = i + 3;
+                  const isTop3 = false;
                   const itemId = item.userId ?? item.user_id ?? item.id;
                   return (
                     <div key={itemId ?? index} style={modernStyles.rowCard(isTop3)}>
@@ -403,7 +434,8 @@ export default function LeaderboardTab({ userData, t }) {
                       </div>
                     </div>
                   );
-                })
+                })}
+                </>
               )}
             </div>
           )}
@@ -418,8 +450,11 @@ export default function LeaderboardTab({ userData, t }) {
                   {t?.('lb_empty_history') || 'Aún no hay referidos registrados en el ranking.'}
                 </div>
               ) : (
-                topReferrals.map((item, index) => {
-                  const isTop3 = index < 3;
+                <>
+                <Podium items={topReferrals} unit="ref." myId={userData?.id} />
+                {topReferrals.slice(3).map((item, i) => {
+                  const index = i + 3;
+                  const isTop3 = false;
                   return (
                     <div key={item.id ?? index} style={modernStyles.rowCard(isTop3)}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -442,7 +477,8 @@ export default function LeaderboardTab({ userData, t }) {
                       </div>
                     </div>
                   );
-                })
+                })}
+                </>
               )}
             </div>
           )}
