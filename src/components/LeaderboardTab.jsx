@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import WebApp from '@twa-dev/sdk';
+import { Rabbit } from './RabbitHome.jsx';
 
 const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
 const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
@@ -106,7 +107,7 @@ function Podium({ items, unit, prizes, myId }) {
         return (
           <div key={i} style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
             <div style={{ fontSize: i === 0 ? 34 : 26, animation: i === 0 ? 'crownHop 1.6s ease-in-out infinite' : 'none' }}>{icon}</div>
-            <div style={{ fontSize: i === 0 ? 40 : 32 }}>{item ? '🐰' : '❔'}</div>
+            <div style={{ display: 'flex', justifyContent: 'center', opacity: item ? 1 : 0.25 }}><Rabbit size={i === 0 ? 62 : 48} /></div>
             <div style={{ fontSize: 11, fontWeight: 800, color: mine ? '#4ADE80' : '#F1F5F9', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', margin: '4px 0' }}>{name}</div>
             <div style={{ height, borderRadius: '14px 14px 4px 4px', background: color, color: '#3B1F00', boxShadow: '0 5px 0 rgba(0,0,0,.5)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>
               <span style={{ fontSize: 22 }}>{i + 1}</span>
@@ -443,7 +444,7 @@ export default function LeaderboardTab({ userData, t }) {
           {tab === 'referrals' && (
             <div className="fade-in">
               <div style={{ textAlign: 'center', marginBottom: '14px', fontSize: '11px', color: '#38BDF8', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                {t?.('lb_lifetime_ref') || 'Top Referidos • KubaHub'}
+                Top por cantidad de referidos activos
               </div>
               {topReferrals.length === 0 ? (
                 <div style={{ textAlign: 'center', color: '#94A3B8', padding: '24px', background: '#090F17', borderRadius: '16px', border: kubaBorder }}>
