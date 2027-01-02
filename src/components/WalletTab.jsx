@@ -216,11 +216,6 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
         if (isMounted && data.success) {
           setReqs({ referrals: data.referrals ?? 0, ads: data.ads ?? 0 });
           if (data.saved_wallet) setWithdrawAddress(data.saved_wallet);
-          if (data.min_withdraw_cup != null && Number(data.min_withdraw_cup) > 0) {
-            setMinWithdrawalCup(Number(data.min_withdraw_cup));
-          } else if (data.min_withdrawal != null && Number(data.min_withdrawal) > 0) {
-            setMinWithdrawalCup(Number((Number(data.min_withdrawal) * (Number(data.cup_rate) || cupRate)).toFixed(2)));
-          }
           if (Number(data.cup_rate) > 0) {
             setCupRate(Number(data.cup_rate));
           }
