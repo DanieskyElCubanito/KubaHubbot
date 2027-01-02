@@ -75,6 +75,7 @@ const modalStyles = {
 
 export default function ProfileHeader({ userData, t, lang, setLang, appConfig }) {
   const [modalMode, setModalMode] = useState(null);
+  const [menu, setMenu] = useState(false);
   const [historyLogs, setHistoryLogs] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
@@ -147,176 +148,45 @@ export default function ProfileHeader({ userData, t, lang, setLang, appConfig })
     }
   };
 
+  let missions = 0;
+  try { missions = JSON.parse(localStorage.getItem('kuba_reqs'))?.missions || 0; } catch {}
+  const level = [0, 5, 12, 20, 30, 60, 100, 150].filter((n) => missions >= n).length;
+  const coins = Math.floor(userData.balance_cup !== undefined ? Number(userData.balance_cup || 0) : Number(userData.balance || 0) * cupRate);
+  const pill = { background: '#1B1450', border: '3px solid #A78BFA', borderRadius: 999, boxShadow: '0 4px 0 #1E1250', color: '#fff', fontWeight: 700 };
+  const items = [
+    ['🛟', t?.('support_tab') || 'Soporte', openSupport],
+    ['ℹ️', t?.('about_tab') || 'Acerca', () => setModalMode('about')],
+    ['📜', t?.('terms_tab') || 'Términos', () => setModalMode('terms')],
+    ['🕒', t?.('home_history') || 'Historial', openHistory],
+    ['🌐', `Idioma: ${currentLang.toUpperCase()}`, handleToggleLanguage]
+  ];
+
   return (
     <>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '8px 2px 10px 2px'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {photoUrl ? (
-            <img
-              src={photoUrl}
-              alt="Avatar"
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                border: kubaBorder,
-                objectFit: 'cover'
-              }}
-            />
-          ) : (
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                background: hubSurface,
-                border: kubaBorder,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '14px',
-                fontWeight: '800',
-                color: '#38BDF8'
-              }}
-            >
-              {avatarLetter}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span
-              style={{
-                color: '#F1F5F9',
-                fontSize: '15px',
-                fontWeight: '700',
-                display: 'inline-flex',
-                alignItems: 'center'
-              }}
-            >
-              {displayName}
-              {userData.is_human && Icons.verify}
-            </span>
-            <span style={{ color: '#38BDF8', fontSize: '10px', fontWeight: '700', letterSpacing: '0.6px' }}>
-              KUBAHUB • $CUP
-            </span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0 12px' }}>
+        <div style={{ position: 'relative', flexShrink: 0 }}>
+          <div style={{ width: 52, height: 52, borderRadius: '50%', border: '3px solid #FBBF24', background: '#1B1450', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 700, color: '#fff' }}>
+            {photoUrl ? <img src={photoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : avatarLetter}
           </div>
+          <div style={{ position: 'absolute', bottom: -6, right: -6, minWidth: 22, height: 22, borderRadius: 11, background: '#FBBF24', color: '#3B1F00', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{level}</div>
         </div>
-
-        <button
-          type="button"
-          onClick={handleToggleLanguage}
-          style={{
-            background: '#0D1520',
-            border: kubaBorder,
-            borderRadius: '10px',
-            padding: '6px 10px',
-            color: '#F1F5F9',
-            fontSize: '12px',
-            fontWeight: '600',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            cursor: 'pointer'
-          }}
-        >
-          {Icons.gear}
-          <span>Idioma: {currentLang.toUpperCase()}</span>
-        </button>
+        <div style={{ flex: 1, minWidth: 0, marginLeft: 4 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</div>
+          <div style={{ fontSize: 11, color: '#FDE047', fontWeight: 700 }}>Nivel {level}</div>
+        </div>
+        <div style={{ ...pill, padding: '7px 12px', fontSize: 14, flexShrink: 0 }}>🥕 {coins.toLocaleString('en-US')} CUP</div>
+        <button type="button" aria-label="Menú" onClick={() => setMenu(!menu)} style={{ ...pill, width: 44, height: 44, padding: 0, fontSize: 20, flexShrink: 0 }}>⚙️</button>
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '8px',
-          padding: '6px 2px 14px 2px', 
-          borderBottom: '1px solid rgba(56, 189, 248, 0.18)',
-          marginBottom: '16px',
-          flexWrap: 'wrap'
-        }}
-      >
-        <button
-          type="button"
-          onClick={openSupport}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: '#94A3B8',
-            fontSize: '11px',
-            fontWeight: '700',
-            letterSpacing: '0.5px',
-            cursor: 'pointer',
-            padding: '2px',
-            textTransform: 'uppercase'
-          }}
-        >
-          {t?.('support_tab') || 'SOPORTE'}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setModalMode('about')}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: '#94A3B8',
-            fontSize: '11px',
-            fontWeight: '700',
-            letterSpacing: '0.5px',
-            cursor: 'pointer',
-            padding: '2px',
-            textTransform: 'uppercase'
-          }}
-        >
-          {t?.('about_tab') || 'ACERCA'}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setModalMode('terms')}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: '#94A3B8',
-            fontSize: '11px',
-            fontWeight: '700',
-            letterSpacing: '0.5px',
-            cursor: 'pointer',
-            padding: '2px',
-            textTransform: 'uppercase'
-          }}
-        >
-          {t?.('terms_tab') || 'TÉRMINOS'}
-        </button>
-
-        <button
-          type="button"
-          onClick={openHistory}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: '#94A3B8',
-            fontSize: '12px',
-            fontWeight: '600',
-            cursor: 'pointer',
-            padding: '2px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-        >
-          {Icons.clock}
-          <span>{t?.('home_history') || 'Historial'}</span>
-        </button>
-      </div>
+      {menu && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
+          {items.map(([icon, label, action]) => (
+            <button key={icon} type="button" onClick={() => { setMenu(false); action(); }} style={{ ...pill, padding: '12px 8px', fontSize: 14 }}>
+              {icon} {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {modalMode && (
         <div style={modalStyles.overlay} onClick={() => setModalMode(null)}>
@@ -356,15 +226,15 @@ export default function ProfileHeader({ userData, t, lang, setLang, appConfig })
               {modalMode === 'about' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <p style={{ margin: 0, color: '#F1F5F9' }}>
-                    {t?.('about_p1') || 'KubaHub es la plataforma de campañas, tráfico y recompensas en Telegram con saldo en $CUP y retiros en cripto.'}
+                    {t?.('about_p1') || 'KubaHub es la plataforma de campañas, tráfico y recompensas en Telegram con saldo en CUP y retiros en cripto.'}
                   </p>
                   <div style={modalStyles.logBox}>
                     <div style={{ color: '#F1F5F9', fontWeight: '700', marginBottom: '6px' }}>
                       Parámetros activos de KubaHub
                     </div>
                     <div>• Referidos: <strong style={{ color: '#38BDF8' }}>{referralPercent}%</strong> de comisión</div>
-                    <div>• Mínimo de retiro: <strong style={{ color: '#38BDF8' }}>{minWithdrawCup} $CUP</strong></div>
-                    <div>• Tasa de referencia: <strong style={{ color: '#38BDF8' }}>1 USD = {cupRate} $CUP</strong></div>
+                    <div>• Mínimo de retiro: <strong style={{ color: '#38BDF8' }}>{minWithdrawCup} CUP</strong></div>
+                    <div>• Tasa de referencia: <strong style={{ color: '#38BDF8' }}>1 USD = {cupRate} CUP</strong></div>
                   </div>
                 </div>
               )}
@@ -375,7 +245,7 @@ export default function ProfileHeader({ userData, t, lang, setLang, appConfig })
                     t?.('terms_1') || 'Una sola cuenta por dispositivo y usuario.',
                     t?.('terms_2') || 'Prohibido el uso de scripts, multicuentas o bots automatizados.',
                     t?.('terms_3') || `Comisión de referidos vigente: ${referralPercent}% (configurable desde administración).`,
-                    t?.('terms_4') || `Retiros disponibles en cripto a partir de ${minWithdrawCup} $CUP.`
+                    t?.('terms_4') || `Retiros disponibles en cripto a partir de ${minWithdrawCup} CUP.`
                   ].map((item, idx) => (
                     <div
                       key={idx}
@@ -421,7 +291,7 @@ export default function ProfileHeader({ userData, t, lang, setLang, appConfig })
                               whiteSpace: 'nowrap'
                             }}
                           >
-                            {isPositive ? '+' : '-'}{cupFormatted} $CUP
+                            {isPositive ? '+' : '-'}{cupFormatted} CUP
                           </span>
                         </div>
                         {log.description && (
