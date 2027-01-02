@@ -155,34 +155,18 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
 
     // Top Referidos reales ordenados por cantidad de referidos activos
     let topReferrers = [];
-    const { data: tr } = await supabase
-      .from('users')
-      .select('id, username, referral_earnings')
-      .order('referral_earnings', { ascending: false })
-      .limit(25);
-
-    if (Array.isArray(tr) && tr.length > 0) {
-      const counts = await Promise.all(
-        tr.map(async (u) => {
-          const { count: activosCount } = await supabase
-            .from('users')
-            .select('id', { count: 'exact', head: true })
-            .eq('referred_by', u.id)
-            .eq('is_human', true)
-            .gte('total_earnings', minReferralUsd);
-
-          return {
-            id: u.id,
-            username: u.username || 'Usuario',
-            score: activosCount || 0
-          };
-        })
-      );
-
-      topReferrers = counts
-        .filter((item) => item.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 10);
+    const { getRules, activeIds, fetchAll } = await import('../utils/rules.js');
+    const invited = await fetchAll(() => supabase.from('users').select('id, referred_by, is_human, is_banned').not('referred_by', 'is', null).order('id'));
+    const valid = invited.filter((u) => u.is_human !== false && u.is_banned !== true);
+    const active = await activeIds(valid.map((u) => u.id), await getRules());
+    const totals = {};
+    valid.filter((u) => active.has(String(u.id))).forEach((u) => { totals[u.referred_by] = (totals[u.referred_by] || 0) + 1; });
+    const best = Object.entries(totals).sort((x, y) => y[1] - x[1]).slice(0, 10);
+    if (best.length) {
+      const { data: names } = await supabase.from('users').select('id, username').in('id', best.map(([id]) => id));
+      topReferrers = best.map(([id, score]) => ({
+        id, score, username: names?.find((n) => String(n.id) === id)?.username || 'Usuario'
+      }));
     }
 
     // Top Histórico / Salón de la Fama
@@ -313,6 +297,8 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
       supabase.from('history_logs').select('user_id').in('user_id', ids).like('title', '%Racha Diaria%').limit(1000)
     ]);
     const count = (rows, id) => (rows || []).filter((r) => String(r.user_id) === String(id)).length;
+    const { getRules, activeIds } = await import('../utils/rules.js');
+    const activeRefs = await activeIds(ids, await getRules());
 
     const sysPercent =
       config?.ref_percent !== null && config?.ref_percent !== undefined
@@ -342,7 +328,7 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
         referrals: (lv1 || []).map(({ device_id, last_ip, ...ref }) => {
           const missions = count(done, ref.id);
           const streakDays = count(streaks, ref.id);
-          return { ...ref, missions, streak_days: streakDays, is_active: missions >= 3 && streakDays >= 3 };
+          return { ...ref, missions, streak_days: streakDays, is_active: activeRefs.has(String(ref.id)) };
         }),
         earnings: Number(dbUser?.referral_earnings ?? 0),
         sys_percent: sysPercent,
