@@ -1,20 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ui } from './adminStyles.jsx';
+import { askConfirm } from './dialog.js';
 
-const GROUPS = [
-  ['Comisiones de retiro (%)', [['fee_mitransfer_pct', 'CUP MiTransfer'], ['fee_card_pct', 'CUP tarjeta'], ['fee_gram_pct', 'GRAM']]],
-  ['Requisitos para retirar', [['min_withdraw_cup', 'Mínimo en CUP'], ['req_missions', 'Misiones completadas'], ['req_ads', 'Anuncios hoy (0 = no pedir)'], ['req_refs', 'Referidos activos (0 = no pedir)']]],
-  ['Creación de tareas', [['task_min_reward_cup', 'Precio mínimo (CUP)'], ['task_max_reward_cup', 'Precio máximo (CUP)'], ['task_min_slots', 'Cupos mínimos'], ['task_commission_pct', 'Tu comisión (%)']]],
-  ['Premios por nivel', [['lvl_spin_missions', 'Misiones para giro extra'], ['lvl_spin_extra', 'Giros extra (0 = apagado)'], ['lvl_min_missions', 'Misiones para mínimo rebajado'], ['lvl_min_withdraw_cup', 'Mínimo rebajado (0 = apagado)']]],
-  ['Ruleta', [['wheel_budget_cup', 'Máximo a pagar al día (CUP)'], ['wheel_max_extra', 'Giros extra por misiones']]],
-  ['Ruleta: premios en CUP', [1, 2, 3, 4, 5, 6].map((n) => [`wheel_prize${n}`, `Premio ${n}`])],
-  ['Ruleta: peso de cada premio (más = sale más)', [1, 2, 3, 4, 5, 6].map((n) => [`wheel_weight${n}`, `Peso ${n}`])],
-  ['Canales de partners', [['partner_task_reward_cup', 'Recompensa (CUP)'], ['partner_task_slots', 'Cupos']]]
-];
-
-export default function RulesSection({ apiHeaders }) {
-  const [rules, setRules] = useState(null);
-  const [message, setMessage] = useState('');
+export default function PartnersSection({ apiHeaders }) {
+  const [list, setList] = useState([]);
+  const [error, setError] = useState('');
+  const [checks, setChecks] = useState({});
 
   const call = async (body) => {
     const res = await fetch('/api', { method: 'POST', headers: apiHeaders, body: JSON.stringify(body) });
@@ -22,32 +13,79 @@ export default function RulesSection({ apiHeaders }) {
     if (!json.success) throw new Error(json.error);
     return json;
   };
+  const load = () => call({ action: 'admin-get-partners' }).then((j) => setList(j.partners)).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, []);
 
-  useEffect(() => { call({ action: 'admin-get-rules' }).then((j) => setRules(j.rules)).catch((e) => setMessage(e.message)); }, []);
-
-  const save = () => {
-    setMessage('Guardando…');
-    call({ action: 'admin-set-rules', update: rules }).then(() => setMessage('✅ Reglas guardadas.')).catch((e) => setMessage(e.message));
+  const verify = async (p) => {
+    setError('');
+    setChecks((c) => ({ ...c, [p.user_id]: 'loading' }));
+    try {
+      const j = await call({ action: 'admin-verify-partner', targetId: p.user_id });
+      setChecks((c) => ({ ...c, [p.user_id]: j.check }));
+    } catch (e) {
+      setError(e.message);
+      setChecks((c) => ({ ...c, [p.user_id]: null }));
+    }
   };
 
-  if (!rules) return <div style={ui.card}>{message || 'Cargando…'}</div>;
+  const report = (c) => {
+    const line = (ok, text) => <div>{ok ? '✅' : '❌'} {text}</div>;
+    return (
+      <div style={{ background: '#090F17', borderRadius: 10, padding: 10, marginTop: 8, lineHeight: 1.8 }}>
+        {line(c.subscribers >= 1000, `${c.subscribers ?? '?'} suscriptores (mínimo 1.000)`)}
+        {line(c.botIsAdmin, 'El bot es administrador')}
+        {line(c.posts.length > 0, `${c.posts.length} publicación(es) sobre la app en 7 días`)}
+        {line(c.activeInvitees > 0, `${c.activeInvitees} invitado(s) activo(s) en 7 días`)}
+        {c.posts.map((post) => (
+          <a key={post.url} href={post.url} target="_blank" rel="noreferrer" style={{ display: 'block', color: '#38BDF8' }}>
+            Ver publicación del {new Date(post.date).toLocaleDateString()}
+          </a>
+        ))}
+      </div>
+    );
+  };
+
+  const review = async (p, result) => {
+    setError('');
+    await call({ action: 'admin-review-post', targetId: p.user_id, reason: result }).catch((e) => setError(e.message));
+    load();
+  };
+
+  const set = async (p, status, label) => {
+    if (!await askConfirm(`¿${label} a ${p.channel}?`)) return;
+    await call({ action: 'admin-set-partner', targetId: p.user_id, reason: status }).catch((e) => setError(e.message));
+    load();
+  };
 
   return (
     <div style={ui.card}>
-      {GROUPS.map(([title, fields]) => (
-        <div key={title} style={{ marginBottom: 16 }}>
-          <strong>{title}</strong>
-          {fields.map(([key, label]) => (
-            <label key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 8, fontSize: 12 }}>
-              <span>{label}</span>
-              <input type="number" min="0" step="any" value={rules[key]} style={{ ...ui.input, width: 100, marginBottom: 0 }}
-                onChange={(e) => setRules({ ...rules, [key]: e.target.value })} />
-            </label>
-          ))}
+      <strong>Partners</strong>
+      {error && <p style={{ color: '#FBBF24', fontSize: 12 }}>{error}</p>}
+      {list.length === 0 && <p style={{ color: '#94A3B8', fontSize: 12 }}>No hay solicitudes.</p>}
+      {list.map((p) => (
+        <div key={p.user_id} style={{ borderTop: '1px solid #1e2f44', padding: '10px 0', fontSize: 12 }}>
+          <a href={`https://t.me/${p.channel.slice(1)}`} target="_blank" rel="noreferrer" style={{ color: '#38BDF8' }}>{p.channel}</a>
+          <div style={{ color: '#94A3B8' }}>ID {p.user_id} · {p.subscribers} subs · {p.status}</div>
+          {p.pending_post && (
+            <div style={{ background: '#090F17', borderRadius: 10, padding: 10, marginTop: 8 }}>
+              <a href={p.pending_post} target="_blank" rel="noreferrer" style={{ color: '#FBBF24' }}>📨 Ver publicación por revisar</a>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button type="button" style={ui.btn} onClick={() => review(p, 'approved')}>Aprobar</button>
+                <button type="button" style={ui.btnDark} onClick={() => review(p, 'rejected')}>Rechazar</button>
+              </div>
+            </div>
+          )}
+          <button type="button" style={{ ...ui.btnDark, marginTop: 8 }} onClick={() => verify(p)}>
+            {checks[p.user_id] === 'loading' ? 'Verificando…' : '🔍 Verificar canal'}
+          </button>
+          {checks[p.user_id] && checks[p.user_id] !== 'loading' && report(checks[p.user_id])}
+          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+            {p.status !== 'approved' && <button type="button" style={ui.btn} onClick={() => set(p, 'approved', 'Aprobar')}>Aprobar</button>}
+            {p.status === 'pending' && <button type="button" style={ui.btnDark} onClick={() => set(p, 'rejected', 'Rechazar')}>Rechazar</button>}
+            {p.status === 'approved' && <button type="button" style={ui.btnDark} onClick={() => set(p, 'revoked', 'Quitar')}>Quitar</button>}
+          </div>
         </div>
       ))}
-      <button type="button" onClick={save} style={ui.btn}>Guardar reglas</button>
-      {message && <p style={{ fontSize: 12, color: '#94A3B8' }}>{message}</p>}
     </div>
   );
 }
