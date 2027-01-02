@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import WebApp from '@twa-dev/sdk';
 import ProfileHeader from './ProfileHeader';
 import RabbitHome from './RabbitHome.jsx';
+import GameCard from './GameCard.jsx';
 import WheelCard from './WheelCard.jsx';
 
 const formatCompact = (num) => {
@@ -107,6 +108,8 @@ export default function HomeTab({ userData, setUserData, setActiveTab, t, lang, 
         equivUsd={equivUsd}
         onWithdraw={() => handleWalletAction('withdraw')}
       />
+
+      <GameCard />
 
       <WheelCard setUserData={setUserData} />
 
