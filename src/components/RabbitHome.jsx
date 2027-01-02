@@ -147,7 +147,7 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
         </div>
         {reqs && rules && (
           <div style={{ ...muted, marginTop: 10, lineHeight: 1.8 }}>
-            {[[missions, needMissions, 'Misiones (nivel 5)'], [refs, needRefs, 'Referidos activos'], [ads, needAds, 'Anuncios hoy']]
+            {[[missions, needMissions, 'Misiones (nivel 5)'], [refs, needRefs, 'Referidos activos'], [ads, needAds, 'Anuncios vistos']]
               .filter(([, need]) => need > 0)
               .map(([have, need, label]) => (
                 <div key={label}>{have >= need ? '✅' : '⬜'} {label} {Math.min(have, need)}/{need}</div>
