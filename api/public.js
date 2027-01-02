@@ -114,8 +114,8 @@ export async function handlePublicDataActions(action, targetId, reqBody) {
   }
 
   if (action === 'get-rules') {
-    const { getRules } = await import('../utils/rules.js');
-    return { status: 200, body: { success: true, rules: await getRules() } };
+    const { getUserRules } = await import('../utils/rules.js');
+    return { status: 200, body: { success: true, rules: await getUserRules(targetId) } };
   }
 
   if (action === 'get-gram-price') {
