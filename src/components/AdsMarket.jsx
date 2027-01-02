@@ -442,54 +442,43 @@ export default function AdsMarket({ props }) {
           {t?.('ads_daily_reward_title') || 'Recompensa Diaria'}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', overflowX: 'auto', paddingBottom: '4px', marginBottom: '14px' }}>
+        <style>{`@keyframes chestShake{0%,70%,100%{transform:rotate(0)}76%,88%{transform:rotate(-8deg) scale(1.1)}82%,94%{transform:rotate(8deg) scale(1.1)}}`}</style>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 16 }}>
           {streakRewards.map((dayCup, idx) => {
             const day = idx + 1;
-            const isPast = day < streakCount;
             const isCurrent = day === streakCount;
-            const done = isPast || (isCurrent && gigaClaimed);
+            const done = day < streakCount || (isCurrent && gigaClaimed);
+            const active = isCurrent && !gigaClaimed;
+            const big = day === streakRewards.length;
 
             return (
-              <React.Fragment key={day}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-                  <div
-                    style={{
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '13px',
-                      fontWeight: '700',
-                      color: done ? '#38BDF8' : isCurrent ? '#F1F5F9' : '#94A3B8',
-                      background: isCurrent && !gigaClaimed
-                        ? 'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, #090F17 78%)'
-                        : '#090F17',
-                      border: isCurrent && !gigaClaimed
-                        ? '1.5px solid rgba(56, 189, 248, 0.75)'
-                        : kubaBorder,
-                      boxShadow: isCurrent && !gigaClaimed ? '0 0 12px rgba(56, 189, 248, 0.28)' : 'none'
-                    }}
-                  >
-                    {done ? SvgIcon.check : day}
-                  </div>
-                  <span style={{ fontSize: '9px', fontWeight: '800', color: isCurrent ? '#38BDF8' : '#94A3B8' }}>
-                    +{dayCup}
-                  </span>
+              <div
+                key={day}
+                style={{
+                  gridColumn: big ? 'span 2' : 'auto', textAlign: 'center', padding: '6px 2px', borderRadius: 16,
+                  background: active ? '#FBBF24' : big ? '#4C1D95' : '#1B1450',
+                  border: active ? '3px solid #FDE68A' : '3px solid #6D4AE0',
+                  boxShadow: '0 4px 0 #0E0A2E'
+                }}
+              >
+                <svg width={big ? 48 : 36} height={big ? 44 : 33} viewBox="0 0 48 44" style={{ overflow: 'visible', animation: active ? 'chestShake 1.8s infinite' : 'none' }}>
+                  {done ? (
+                    <>
+                      <path d="M6 10L10 1h28l4 9z" fill="#92400E" />
+                      <circle cx="17" cy="19" r="6" fill="#FBBF24" /><circle cx="29" cy="18" r="7" fill="#FDE68A" />
+                    </>
+                  ) : (
+                    <path d="M5 22V14Q5 5 16 5h16q11 0 11 9v8z" fill="#B45309" />
+                  )}
+                  <rect x="5" y="22" width="38" height="20" rx="4" fill="#92400E" />
+                  <rect x="5" y="22" width="38" height="5" fill="#FBBF24" />
+                  <rect x="20" y="21" width="8" height="11" rx="2" fill="#FDE68A" stroke="#78350F" />
+                </svg>
+                <div style={{ fontSize: 10, fontWeight: 800, color: active ? '#3B1F00' : '#C4B5FD' }}>Día {day}</div>
+                <div style={{ fontSize: 12, fontWeight: 900, color: active ? '#3B1F00' : done ? '#4ADE80' : '#FDE68A' }}>
+                  {done ? '✓' : '+'}{dayCup}
                 </div>
-                {idx < streakRewards.length - 1 && (
-                  <div
-                    style={{
-                      flex: 1,
-                      height: '1px',
-                      background: 'rgba(56, 189, 248, 0.24)',
-                      minWidth: '4px',
-                      marginBottom: '14px'
-                    }}
-                  />
-                )}
-              </React.Fragment>
+              </div>
             );
           })}
         </div>
@@ -510,7 +499,7 @@ export default function AdsMarket({ props }) {
             ? t?.('ads_daily_come_back') || 'Racha Reclamada Hoy'
             : playingAd
             ? 'Validando...'
-            : `Reclamar Racha Diaria (+${streakRewardCup} $CUP)`}
+            : `Reclamar Racha Diaria (+${streakRewardCup} CUP)`}
         </button>
       </div>
 
