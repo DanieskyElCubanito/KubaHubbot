@@ -339,7 +339,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
     }
     if (!amountCup || amountCup < minWithdrawalCup) {
       return toast.error(
-        tr('bank_err_min_withdraw', 'El retiro mínimo es de {min} $CUP.', { min: minWithdrawalCup })
+        tr('bank_err_min_withdraw', 'El retiro mínimo es de {min} CUP.', { min: minWithdrawalCup })
       );
     }
     if (amountCup > cupBalance) {
@@ -347,7 +347,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
     }
 
     if (withdrawMethod === 'cup' && grossCup > 0 && grossCup <= cupFee) {
-      return toast.error('El monto en $CUP es menor o igual a la comisión del método.');
+      return toast.error('El monto en CUP es menor o igual a la comisión del método.');
     }
 
 
@@ -510,7 +510,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
             {tr('bank_cup_sack', 'SALDO RETIRABLE')}
           </div>
           <div style={{ fontSize: '19px', fontWeight: '900', color: '#38BDF8', margin: '6px 0 3px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {formatCupDisplay(cupBalance)} $CUP
+            {formatCupDisplay(cupBalance)} CUP
           </div>
           <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: '600' }}>
             {tr('bank_withdrawable', 'Retiros en Cripto y CUP')}
@@ -522,7 +522,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
             {tr('bank_vault_usdt', 'FONDOS DE CAMPAÑA')}
           </div>
           <div style={{ fontSize: '19px', fontWeight: '900', color: '#F1F5F9', margin: '6px 0 3px 0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {formatVaultDisplay(creditVaultCup)} $CUP
+            {formatVaultDisplay(creditVaultCup)} CUP
           </div>
           <div style={{ fontSize: '10px', color: '#94A3B8', fontWeight: '600' }}>
             {tr('bank_only_ads', `~${depositBalanceUsdt.toFixed(2)} USD Bóveda`)}
@@ -587,7 +587,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
             </h3>
             {minWithdrawalCup > 0 && (
               <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
-                {tr('bank_wd_min', 'Mínimo de retiro: {min} $CUP', { min: minWithdrawalCup })}
+                {tr('bank_wd_min', 'Mínimo de retiro: {min} CUP', { min: minWithdrawalCup })}
               </div>
             )}
           </div>
@@ -673,7 +673,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
             </>
           )}
 
-          <label style={styles.label}>{tr('bank_wd_amount_label', 'Monto a retirar ($CUP)')}</label>
+          <label style={styles.label}>{tr('bank_wd_amount_label', 'Monto a retirar (CUP)')}</label>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
             <input
               type="text"
@@ -722,7 +722,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
               {cupRate > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
                   <span>Tasa actual:</span>
-                  <strong style={{ color: '#F1F5F9' }}>1 USD = {cupRate.toLocaleString('en-US')} $CUP</strong>
+                  <strong style={{ color: '#F1F5F9' }}>1 USD = {cupRate.toLocaleString('en-US')} CUP</strong>
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
