@@ -1,4 +1,4 @@
-import { getRules, getUserRules } from '../utils/rules.js';
+import { getRules, getUserRules, countActiveReferrals } from '../utils/rules.js';
 import { supabase } from '../utils/supabase.js';
 import { BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
 
@@ -119,7 +119,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
         todayDate.setUTCHours(0, 0, 0, 0);
 
         const [{ count: refCount, error: refErr }, { count: adsCount, error: adsErr }] = await Promise.all([
-            supabase.from('users').select('id', { count: 'exact', head: true }).eq('referred_by', id).gte('total_earnings', MIN_REFERRAL_USD),
+            getRules().then(async (r) => ({ count: await countActiveReferrals(id, r) })),
             supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', id).like('description', '%[AdView]%')
         ]);
 
@@ -214,7 +214,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
         todayStr.setUTCHours(0, 0, 0, 0);
 
         const [{ count: refCount }, { count: adsCount }, { data: u }, { data: config }] = await Promise.all([
-            supabase.from('users').select('id', { count: 'exact', head: true }).eq('referred_by', id).gte('total_earnings', MIN_REFERRAL_USD),
+            getRules().then(async (r) => ({ count: await countActiveReferrals(id, r) })),
             supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', id).like('description', '%[AdView]%'),
             supabase.from('users').select('saved_wallet').eq('id', id).maybeSingle(),
             supabase.from('system_settings').select('min_withdrawal, cup_rate').eq('id', 1).maybeSingle()
