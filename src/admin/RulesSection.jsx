@@ -6,6 +6,7 @@ const GROUPS = [
   ['Requisitos para retirar', [['min_withdraw_cup', 'Mínimo en CUP'], ['req_missions', 'Misiones completadas'], ['req_ads', 'Anuncios vistos (0 = no pedir)'], ['req_refs', 'Referidos activos (0 = no pedir)']]],
   ['Creación de tareas', [['task_min_reward_cup', 'Precio mínimo (CUP)'], ['task_max_reward_cup', 'Precio máximo (CUP)'], ['task_min_slots', 'Cupos mínimos'], ['task_commission_pct', 'Tu comisión (%)']]],
   ['Referido activo', [['ref_active_missions', 'Misiones que debe completar'], ['ref_active_days', 'Días de racha diaria']]],
+  ['Minijuego (premio semanal)', [['game_prize1', 'Premio 1º (CUP)'], ['game_prize2', 'Premio 2º (CUP)'], ['game_prize3', 'Premio 3º (CUP)'], ['game_daily_plays', 'Partidas por día']]],
   ['Premios por nivel', [['lvl_spin_missions', 'Misiones para giro extra'], ['lvl_spin_extra', 'Giros extra (0 = apagado)'], ['lvl_min_missions', 'Misiones para mínimo rebajado'], ['lvl_min_withdraw_cup', 'Mínimo rebajado (0 = apagado)']]],
   ['Ruleta', [['wheel_budget_cup', 'Máximo a pagar al día (CUP)'], ['wheel_max_extra', 'Giros extra por misiones']]],
   ['Ruleta: premios en CUP', [1, 2, 3, 4, 5, 6].map((n) => [`wheel_prize${n}`, `Premio ${n}`])],
