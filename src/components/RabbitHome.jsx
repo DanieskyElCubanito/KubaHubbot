@@ -80,15 +80,17 @@ const STEPS = [
   ['Retira tus ganancias', 'En Inicio verás cuánto te falta para poder retirar.']
 ];
 
-export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
+export default function RabbitHome({ cupBalance, onWithdraw }) {
   const [reqs, setReqs] = useState(() => load('kuba_reqs'));
   const [rules, setRules] = useState(() => load('kuba_rules'));
   const [payouts, setPayouts] = useState([]);
+  const [gram, setGram] = useState(() => load('kuba_gram'));
   const [step, setStep] = useState(() => { try { return localStorage.getItem('kuba_onboarded') ? -1 : 0; } catch { return -1; } });
 
   useEffect(() => {
     post('get-withdrawal-reqs').then((d) => { if (d.success) { setReqs(d); save('kuba_reqs', d); } }).catch(() => {});
     post('get-rules').then((d) => { if (d.success) { setRules(d.rules); save('kuba_rules', d.rules); } }).catch(() => {});
+    post('get-gram-price').then((d) => { if (d.success) { setGram(d.price); save('kuba_gram', d.price); } }).catch(() => {});
     post('get-recent-payouts').then((d) => { if (d.success) setPayouts(d.payouts); }).catch(() => {});
   }, []);
 
@@ -104,7 +106,6 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
   const refs = Number(reqs?.referrals || 0);
   const ads = Number(reqs?.ads || 0);
   const missing = Math.max(0, minCup - cupBalance);
-  const pct = minCup > 0 ? Math.min(100, (cupBalance / minCup) * 100) : 0;
   const missions = Number(reqs?.missions || 0);
   const needMissions = Number(rules?.req_missions || 0);
   const levels = levelsFor(Math.max(21, needMissions || 30));
@@ -114,10 +115,18 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
   const nextAt = levels[level];
   const levelPct = nextAt ? ((missions - levels[level - 1]) / (nextAt - levels[level - 1])) * 100 : 100;
   const ready = !!rules && !!reqs && missing === 0 && missions >= needMissions && refs >= needRefs && ads >= needAds;
+  const goals = [[cupBalance, minCup], [missions, needMissions], [refs, needRefs], [ads, needAds]].filter(([, need]) => need > 0);
+  const doneGoals = goals.filter(([have, need]) => have >= need).length;
+  const goalPct = goals.length ? (doneGoals / goals.length) * 100 : 0;
+  const rate = Number(reqs?.cup_rate || 0);
+  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const prices = [['🥕 1 zanahoria', '1 CUP']];
+  if (rate) prices.push(['💵 1 USD', `${fmt(rate)} 🥕`]);
+  if (rate && gram) prices.push(['💎 1 GRAM', `${fmt(gram * rate)} 🥕`]);
   const mood = ready ? 'party' : load('kuba_wheel')?.spins_left === 0 ? 'sleep' : 'wave';
   let speech = '¡Sigue así! Cada misión te acerca.';
   if (ready) speech = '¡Ya puedes retirar! 🥕';
-  else if (missing > 0) speech = `Te faltan ${Math.ceil(missing)} CUP para el mínimo.`;
+  else if (missing > 0) speech = `Te faltan ${Math.ceil(missing)} 🥕 para el mínimo.`;
   else if (rules && reqs) speech = 'Completa los requisitos para retirar.';
 
   return (
@@ -136,14 +145,13 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
           <Rabbit mood={mood} />
           <div>
-            <div style={muted}>Saldo retirable</div>
-            <div style={{ fontSize: 26, fontWeight: 900, color: '#38BDF8' }}>{cupBalance.toFixed(2)} CUP</div>
-            <div style={muted}>~{equivUsd.toFixed(2)} USD</div>
+            <div style={{ fontSize: 19, fontWeight: 900, color: '#FDE047' }}>Tu misión para cobrar</div>
+            <div style={muted}>Objetivos cumplidos: {doneGoals} de {goals.length}</div>
           </div>
         </div>
         <p style={{ margin: '10px 0 8px', fontWeight: 700, fontSize: 13 }}>{speech}</p>
         <div style={{ height: 10, borderRadius: 10, background: '#090F17' }}>
-          <div className="rb-fill" style={{ width: `${pct}%`, height: '100%', borderRadius: 10, background: '#4ADE80' }} />
+          <div className="rb-fill" style={{ width: `${goalPct}%`, height: '100%', borderRadius: 10, background: '#4ADE80' }} />
         </div>
         {reqs && rules && (
           <div style={{ ...muted, marginTop: 10, lineHeight: 1.8 }}>
@@ -166,6 +174,14 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
           </div>
         )}
         <button type="button" style={btn} onClick={onWithdraw}>Retirar</button>
+      </div>
+      <div style={card}>
+        <div style={{ fontWeight: 800, marginBottom: 8 }}>💱 Precios de las monedas</div>
+        {prices.map(([name, value]) => (
+          <div key={name} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: 14, fontWeight: 700 }}>
+            <span>{name}</span><span style={{ color: '#FDE047' }}>{value}</span>
+          </div>
+        ))}
       </div>
       {payouts.length > 0 && (
         <div style={card}>
