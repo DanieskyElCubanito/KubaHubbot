@@ -1,4 +1,4 @@
-import { getRules } from '../utils/rules.js';
+import { getRules, getUserRules } from '../utils/rules.js';
 import { supabase } from '../utils/supabase.js';
 import { BOT_TOKEN, notifyAdmin } from '../utils/telegram.js';
 
@@ -75,7 +75,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
             .eq('id', 1)
             .maybeSingle();
 
-        const rules = await getRules();
+        const rules = await getUserRules(id);
         const dynamicMin = rules.min_withdraw_cup / rules.cupRate;
         const cupRate = Number(config?.cup_rate) > 0 ? Number(config.cup_rate) : DEFAULT_CUP_RATE;
 
@@ -220,12 +220,16 @@ export async function handleBankingActions(action, targetId, reqBody) {
             supabase.from('system_settings').select('min_withdrawal, cup_rate').eq('id', 1).maybeSingle()
         ]);
 
+        const { count: missionCount } = await supabase.from('user_completed_tasks')
+            .select('*', { count: 'exact', head: true }).eq('user_id', id);
+
         return {
             status: 200,
             body: {
                 success: true,
                 referrals: refCount || 0,
                 ads: adsCount || 0,
+                missions: missionCount || 0,
                 saved_wallet: u?.saved_wallet || null,
                 min_withdrawal: config?.min_withdrawal || 0.50,
                 cup_rate: Number(config?.cup_rate) > 0 ? Number(config.cup_rate) : DEFAULT_CUP_RATE
