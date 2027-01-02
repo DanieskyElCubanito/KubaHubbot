@@ -1,147 +1,50 @@
 import React from 'react';
 
-const TabIcons = {
-  home: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 10.5L12 3l9 7.5V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9.5z" />
-      <path d="M9 22V12h6v10" />
-    </svg>
-  ),
-  tasks: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="5" y="4" width="14" height="17" rx="2" />
-      <path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z" />
-      <line x1="9" y1="10" x2="15" y2="10" />
-      <line x1="9" y1="14" x2="15" y2="14" />
-      <line x1="9" y1="18" x2="13" y2="18" />
-    </svg>
-  ),
-  wallet: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-      <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-      <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
-    </svg>
-  ),
-  leaderboard: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 21h8" />
-      <path d="M12 17v4" />
-      <path d="M7 4h10" />
-      <path d="M17 4v8a5 5 0 0 1-10 0V4" />
-      <path d="M7 4H4v3a2 2 0 0 0 2 2h1" />
-      <path d="M17 4h3v3a2 2 0 0 1-2 2h-1" />
-    </svg>
-  ),
-  referrals: (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="9" cy="7" r="3.5" />
-      <path d="M2 19a7 7 0 0 1 14 0v1H2v-1z" />
-      <circle cx="17" cy="8" r="2.5" />
-      <path d="M16 14.5a5.5 5.5 0 0 1 6 4.5v1h-3" />
-    </svg>
-  )
-};
-
-const KUBA_ACTIVE_GRAD = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
-const DARK_INK = '#070C12';
-const SLATE_INACTIVE = '#94A3B8';
+const TABS = [
+  ['home', '🏠', 'nav_home', 'INICIO'],
+  ['tasks', '🎯', 'nav_tasks', 'MISIONES'],
+  ['wallet', '💰', 'nav_wallet', 'BÓVEDA'],
+  ['leaderboard', '🏆', 'nav_leaderboard', 'RANKING'],
+  ['referrals', '🐰', 'nav_referrals', 'RED']
+];
 
 export default function BottomNav({ activeTab, setActiveTab, t }) {
-  const getLabel = (key, fallback) => {
-    const val = typeof t === 'function' ? t(key) : null;
-    return !val || val === key ? fallback : val;
+  const label = (id, key, fallback) => {
+    if (id === 'tasks') return t?.('nav_tasks') === 'TAREAS' ? fallback : t?.('nav_tasks') || fallback;
+    const value = t?.(key);
+    return !value || value === key ? fallback : value;
   };
 
-  const tabs = [
-    { id: 'home', label: getLabel('nav_home', 'INICIO'), icon: TabIcons.home },
-    { id: 'tasks', label: getLabel('nav_tasks', 'TAREAS'), icon: TabIcons.tasks },
-    { id: 'wallet', label: getLabel('nav_wallet', 'BÓVEDA'), icon: TabIcons.wallet },
-    { id: 'leaderboard', label: getLabel('nav_leaderboard', 'RANKING'), icon: TabIcons.leaderboard },
-    { id: 'referrals', label: getLabel('nav_referrals', 'RED'), icon: TabIcons.referrals }
-  ];
-
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 'calc(10px + env(safe-area-inset-bottom))',
-        left: '10px',
-        right: '10px',
-        maxWidth: '500px',
-        margin: '0 auto',
-        background: 'linear-gradient(145deg, #0D1520 0%, #132030 100%)',
-        border: '1px solid rgba(56, 189, 248, 0.28)',
-        borderRadius: '22px',
-        display: 'flex',
-        justifyContent: 'space-around',
-        alignItems: 'center',
-        padding: '6px',
-        boxShadow: '0 10px 26px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(56, 189, 248, 0.14)',
-        zIndex: 99999,
-        userSelect: 'none',
-        boxSizing: 'border-box'
-      }}
-    >
-      {tabs.map((tab) => {
-        const isActive = activeTab === tab.id;
-        const color = isActive ? DARK_INK : SLATE_INACTIVE;
-
+    <nav style={{
+      position: 'fixed', bottom: 'calc(8px + env(safe-area-inset-bottom))', left: 8, right: 8,
+      maxWidth: 500, margin: '0 auto', display: 'flex', gap: 4, padding: 6, zIndex: 99999,
+      borderRadius: 24, background: '#1B1450', border: '3px solid #6D4AE0', boxShadow: '0 6px 0 #0E0A2E'
+    }}>
+      {TABS.map(([id, icon, key, fallback]) => {
+        const active = activeTab === id;
         return (
           <button
-            key={tab.id}
+            key={id}
             type="button"
-            onClick={() => setActiveTab(tab.id)}
+            className="nav-btn"
+            onClick={() => {
+              window.Telegram?.WebApp?.HapticFeedback?.selectionChanged();
+              setActiveTab(id);
+            }}
             style={{
-              flex: 1,
-              maxWidth: '88px',
-              height: '52px',
-              minWidth: 0,
-              background: isActive ? KUBA_ACTIVE_GRAD : 'transparent',
-              border: isActive ? '1px solid rgba(56, 189, 248, 0.55)' : '1px solid transparent',
-              borderRadius: '15px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '3px',
-              cursor: 'pointer',
-              outline: 'none',
-              padding: 0,
-              color,
-              boxShadow: isActive ? '0 4px 14px rgba(2, 132, 199, 0.35)' : 'none',
-              transition: 'all 0.2s ease'
+              flex: 1, minWidth: 0, height: 58, padding: 0, border: 0, borderRadius: 17, cursor: 'pointer',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+              background: active ? '#FBBF24' : 'transparent',
+              boxShadow: active ? '0 4px 0 #B45309' : 'none',
+              color: active ? '#3B1F00' : '#C4B5FD'
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transform: isActive ? 'translateY(-1px)' : 'none',
-                transition: 'transform 0.2s ease'
-              }}
-            >
-              {tab.icon}
-            </div>
-            <span
-              style={{
-                fontSize: '10px',
-                fontWeight: '800',
-                letterSpacing: '0.2px',
-                lineHeight: 1,
-                color,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                maxWidth: '92%'
-              }}
-            >
-              {tab.label}
-            </span>
+            <span style={{ fontSize: active ? 27 : 22, lineHeight: 1.1 }}>{icon}</span>
+            <span style={{ fontSize: 10, fontWeight: 900, whiteSpace: 'nowrap' }}>{label(id, key, fallback)}</span>
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 }
