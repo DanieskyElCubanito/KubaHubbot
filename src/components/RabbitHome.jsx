@@ -11,7 +11,7 @@ const load = (key) => { try { return JSON.parse(localStorage.getItem(key)); } ca
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 
 const CSS = `
-.rb *{transform-box:fill-box}
+.rb g,.rb text{transform-box:fill-box}
 .rb .all{animation:rbBreathe 3s ease-in-out infinite;transform-origin:50% 100%}
 .rb .ear{animation:rbEar 4s ease-in-out infinite;transform-origin:50% 100%}
 .rb .eye{animation:rbBlink 4s infinite;transform-origin:center}
@@ -71,6 +71,9 @@ const card = { background: 'linear-gradient(145deg,#0D1520,#132030)', border: '1
 const btn = { width: '100%', marginTop: 12, padding: 13, border: 0, borderRadius: 12, fontWeight: 900, color: '#070C12', background: 'linear-gradient(135deg,#38BDF8,#0284C7)' };
 const muted = { fontSize: 12, color: '#94A3B8' };
 
+// Misiones necesarias para cada nivel (el 5 usa el valor del panel)
+const levelsFor = (unlock) => [0, 5, 12, 20, unlock, unlock + 30, unlock + 70, unlock + 120];
+
 const STEPS = [
   ['¡Hola! Soy tu conejo guía', 'Completa misiones en la pestaña TAREAS para ganar CUP.'],
   ['Gira la ruleta', 'Tienes un giro gratis cada día y ganas giros extra con misiones.'],
@@ -102,12 +105,18 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
   const ads = Number(reqs?.ads || 0);
   const missing = Math.max(0, minCup - cupBalance);
   const pct = minCup > 0 ? Math.min(100, (cupBalance / minCup) * 100) : 0;
-  const ready = !!rules && !!reqs && missing === 0 && (refs >= needRefs || ads >= needAds);
+  const missions = Number(reqs?.missions || 0);
+  const needMissions = Number(rules?.req_missions || 0);
+  const levels = levelsFor(Math.max(21, needMissions || 30));
+  const level = levels.filter((n) => missions >= n).length;
+  const nextAt = levels[level];
+  const levelPct = nextAt ? ((missions - levels[level - 1]) / (nextAt - levels[level - 1])) * 100 : 100;
+  const ready = !!rules && !!reqs && missing === 0 && missions >= needMissions && refs >= needRefs && ads >= needAds;
   const mood = ready ? 'party' : load('kuba_wheel')?.spins_left === 0 ? 'sleep' : 'wave';
   let speech = '¡Sigue así! Cada misión te acerca.';
   if (ready) speech = '¡Ya puedes retirar! 🥕';
   else if (missing > 0) speech = `Te faltan ${Math.ceil(missing)} CUP para el mínimo.`;
-  else if (rules && reqs) speech = 'Solo falta cumplir un requisito.';
+  else if (rules && reqs) speech = 'Completa los requisitos para retirar.';
 
   return (
     <>
@@ -135,8 +144,23 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
           <div className="rb-fill" style={{ width: `${pct}%`, height: '100%', borderRadius: 10, background: '#4ADE80' }} />
         </div>
         {reqs && rules && (
-          <div style={{ ...muted, marginTop: 10 }}>
-            Cumple uno: {refs >= needRefs ? '✅' : '⬜'} Referidos {Math.min(refs, needRefs)}/{needRefs} · {ads >= needAds ? '✅' : '⬜'} Misiones {Math.min(ads, needAds)}/{needAds}
+          <div style={{ ...muted, marginTop: 10, lineHeight: 1.8 }}>
+            {[[missions, needMissions, 'Misiones (nivel 5)'], [refs, needRefs, 'Referidos activos'], [ads, needAds, 'Anuncios hoy']]
+              .filter(([, need]) => need > 0)
+              .map(([have, need, label]) => (
+                <div key={label}>{have >= need ? '✅' : '⬜'} {label} {Math.min(have, need)}/{need}</div>
+              ))}
+          </div>
+        )}
+        {reqs && (
+          <div style={{ marginTop: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 800, color: '#FDE68A', marginBottom: 5 }}>
+              <span>🐰 Nivel {level}</span>
+              <span>{nextAt ? `${missions}/${nextAt} misiones` : 'Nivel máximo'}</span>
+            </div>
+            <div style={{ height: 8, borderRadius: 8, background: '#090F17' }}>
+              <div className="rb-fill" style={{ width: `${levelPct}%`, height: '100%', borderRadius: 8, background: 'linear-gradient(90deg,#F59E0B,#FDE68A)' }} />
+            </div>
           </div>
         )}
         <button type="button" style={btn} onClick={onWithdraw}>Retirar</button>
