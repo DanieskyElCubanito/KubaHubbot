@@ -174,7 +174,7 @@ export default function ProfileHeader({ userData, t, lang, setLang, appConfig })
           <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</div>
           <div style={{ fontSize: 11, color: '#FDE047', fontWeight: 700 }}>Nivel {level}</div>
         </div>
-        <div style={{ ...pill, padding: '7px 12px', fontSize: 14, flexShrink: 0 }}>🥕 {coins.toLocaleString('en-US')} CUP</div>
+        <div style={{ ...pill, padding: '7px 12px', fontSize: 14, flexShrink: 0 }}>🥕 {coins.toLocaleString('en-US')}</div>
         <button type="button" aria-label="Menú" onClick={() => setMenu(!menu)} style={{ ...pill, width: 44, height: 44, padding: 0, fontSize: 20, flexShrink: 0 }}>⚙️</button>
       </div>
 
