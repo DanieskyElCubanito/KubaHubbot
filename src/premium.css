@@ -1,19 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap');
+
+*:not(code):not(pre) { font-family: 'Fredoka', system-ui, sans-serif !important; }
+
+/* Paisaje de fondo */
+html {
+  background:
+    radial-gradient(ellipse 90% 28% at 10% 104%, #22A45D 0 69%, transparent 70%),
+    radial-gradient(ellipse 100% 22% at 95% 103%, #15803D 0 69%, transparent 70%),
+    radial-gradient(circle at 15% 12%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 78% 8%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 60% 30%, #FDE68A 0 1.5px, transparent 2px),
+    radial-gradient(circle at 30% 52%, #fff 0 1px, transparent 2px),
+    linear-gradient(#1E1B6B 0%, #4C2A9E 55%, #9D4EDD 100%) !important;
+  background-attachment: fixed !important;
+}
+body { background: transparent !important; }
+[style*="circle at 50% 0%"], [style*="circle at 50% 25%"] { background: transparent !important; }
+
+/* Paneles de juego */
+[style*="linear-gradient(145deg, rgb(13, 21, 32)"] {
+  background: linear-gradient(#5B3FC4, #33207A) !important;
+  border: 3px solid #A78BFA !important;
+  border-radius: 24px !important;
+  box-shadow: 0 7px 0 #1E1250, inset 0 3px 0 rgba(255, 255, 255, .22) !important;
+}
+[style*="rgb(9, 15, 23)"], [style*="background: rgb(13, 21, 32)"] {
+  background: #25175F !important;
+  border-color: #7C5CE0 !important;
+}
+
+/* Colores de texto */
+[style*="color: rgb(148, 163, 184)"] { color: #DDD3FF !important; }
+[style^="color: rgb(56, 189, 248)"], [style*="; color: rgb(56, 189, 248)"] {
+  color: #FDE047 !important;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .45);
+}
+h2, h3, h4 { text-shadow: 0 3px 0 rgba(0, 0, 0, .4); }
+
+/* Botones */
 button { transition: transform .1s, filter .2s !important; -webkit-tap-highlight-color: transparent; }
 button:not(:disabled):active { transform: translateY(4px) !important; filter: brightness(1.1); }
-
-button[style*="linear-gradient"] {
+button[style*="rgb(2, 132, 199)"], button[style*="background: rgb(56, 189, 248)"] {
+  background: linear-gradient(#7CF29C, #22C55E) !important;
+  color: #05300F !important;
   border: 0 !important;
-  border-radius: 16px !important;
-  font-weight: 900 !important;
-  box-shadow: 0 5px 0 rgba(0, 0, 0, .55), inset 0 3px 0 rgba(255, 255, 255, .35) !important;
-}
-button[style*="linear-gradient"]:not(:disabled):active {
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .55), inset 0 3px 0 rgba(255, 255, 255, .35) !important;
+  border-radius: 18px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 5px 0 #136C33, inset 0 3px 0 rgba(255, 255, 255, .45) !important;
 }
 
+/* Zanahorias flotando */
 body::before, body::after {
   content: '🥕'; position: fixed; bottom: -40px; z-index: 50;
-  font-size: 22px; opacity: .12; pointer-events: none;
+  font-size: 22px; opacity: .2; pointer-events: none;
   animation: float 18s linear infinite;
 }
 body::before { left: 12%; }
