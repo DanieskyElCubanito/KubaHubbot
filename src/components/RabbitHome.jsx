@@ -108,6 +108,8 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
   const missions = Number(reqs?.missions || 0);
   const needMissions = Number(rules?.req_missions || 0);
   const levels = levelsFor(Math.max(21, needMissions || 30));
+  levels[1] = Number(rules?.lvl_spin_missions ?? 5);
+  levels[5] = Number(rules?.lvl_min_missions ?? 60);
   const level = levels.filter((n) => missions >= n).length;
   const nextAt = levels[level];
   const levelPct = nextAt ? ((missions - levels[level - 1]) / (nextAt - levels[level - 1])) * 100 : 100;
