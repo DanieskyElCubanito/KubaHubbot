@@ -7,28 +7,62 @@ const post = (action) =>
     body: JSON.stringify({ action })
   }).then((r) => r.json());
 
+const load = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+
 const CSS = `
-.rb{animation:rbHop 2.4s ease-in-out infinite;transform-origin:50% 100%}
-.rb .ear{animation:rbEar 3s ease-in-out infinite;transform-origin:50% 90%;transform-box:fill-box}
-.rb .eye{animation:rbBlink 4s infinite;transform-origin:center;transform-box:fill-box}
+.rb *{transform-box:fill-box}
+.rb .all{animation:rbBreathe 3s ease-in-out infinite;transform-origin:50% 100%}
+.rb .ear{animation:rbEar 4s ease-in-out infinite;transform-origin:50% 100%}
+.rb .eye{animation:rbBlink 4s infinite;transform-origin:center}
+.rb .paw{animation:rbWave 2.5s ease-in-out infinite;transform-origin:20% 90%}
+.rb .zzz{animation:rbZ 2.5s ease-in-out infinite}
+.rb.party .all{animation:rbJump .8s ease-in-out infinite}
 .rb-fill{transition:width 1s ease}
-@keyframes rbHop{0%,60%,100%{transform:translateY(0)}70%{transform:translateY(-12px) scale(.96,1.05)}80%{transform:translateY(0) scale(1.06,.94)}}
-@keyframes rbEar{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(-12deg)}94%{transform:rotate(8deg)}}
+@keyframes rbBreathe{50%{transform:scale(1.02,.98)}}
+@keyframes rbEar{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(-10deg)}94%{transform:rotate(7deg)}}
 @keyframes rbBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-@media (prefers-reduced-motion:reduce){.rb,.rb *{animation:none!important}}
+@keyframes rbWave{0%,50%,100%{transform:rotate(0)}60%,80%{transform:rotate(-22deg)}70%{transform:rotate(8deg)}}
+@keyframes rbJump{50%{transform:translateY(-10px)}}
+@keyframes rbZ{0%{opacity:0;transform:translateY(6px)}50%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.rb *{animation:none!important}}
 `;
 
-export function Rabbit({ size = 78 }) {
+export function Rabbit({ size = 96, mood = 'wave' }) {
+  const sleep = mood === 'sleep';
+  const party = mood === 'party';
+  const white = 'url(#rbFur)';
   return (
-    <svg className="rb" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
-      <g className="ear"><ellipse cx="37" cy="24" rx="9" ry="23" fill="#F1F5F9" /><ellipse cx="37" cy="26" rx="4" ry="16" fill="#F9A8D4" /></g>
-      <g className="ear" style={{ animationDelay: '.3s' }}><ellipse cx="63" cy="24" rx="9" ry="23" fill="#F1F5F9" /><ellipse cx="63" cy="26" rx="4" ry="16" fill="#F9A8D4" /></g>
-      <circle cx="50" cy="65" r="30" fill="#F1F5F9" />
-      <circle className="eye" cx="39" cy="60" r="4.5" fill="#0D1520" />
-      <circle className="eye" cx="61" cy="60" r="4.5" fill="#0D1520" />
-      <circle cx="31" cy="72" r="5" fill="#F9A8D4" opacity=".6" /><circle cx="69" cy="72" r="5" fill="#F9A8D4" opacity=".6" />
-      <path d="M46 69h8l-4 5z" fill="#EC4899" />
-      <path d="M50 74q-5 7-10 2M50 74q5 7 10 2" stroke="#0D1520" strokeWidth="2" fill="none" strokeLinecap="round" />
+    <svg className={`rb ${mood}`} width={size} height={size * 1.15} viewBox="0 0 120 138" aria-hidden="true" style={{ overflow: 'visible' }}>
+      <style>{CSS}</style>
+      <defs>
+        <radialGradient id="rbFur" cx="40%" cy="30%" r="80%">
+          <stop offset="0%" stopColor="#FFFFFF" /><stop offset="100%" stopColor="#CBD5E1" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="60" cy="133" rx="34" ry="4" fill="#000" opacity=".35" />
+      <g className="all">
+        <g className="ear"><ellipse cx="43" cy="30" rx="11" ry="29" fill={white} transform="rotate(-9 43 30)" /><ellipse cx="43" cy="32" rx="5" ry="21" fill="#F9A8D4" transform="rotate(-9 43 32)" /></g>
+        <g className="ear" style={{ animationDelay: '.25s' }}><ellipse cx="77" cy="30" rx="11" ry="29" fill={white} transform="rotate(9 77 30)" /><ellipse cx="77" cy="32" rx="5" ry="21" fill="#F9A8D4" transform="rotate(9 77 32)" /></g>
+        <ellipse cx="60" cy="108" rx="28" ry="24" fill={white} />
+        <path d="M40 91q20 11 40 0l-3 10q-17 8-34 0z" fill="#0284C7" />
+        <ellipse cx="44" cy="129" rx="13" ry="7" fill={white} /><ellipse cx="76" cy="129" rx="13" ry="7" fill={white} />
+        <ellipse cx="37" cy="108" rx="7" ry="12" fill={white} />
+        <g className={sleep ? '' : 'paw'}><ellipse cx="87" cy="100" rx="7" ry="13" fill={white} transform="rotate(32 87 100)" /></g>
+        <ellipse cx="60" cy="69" rx="35" ry="29" fill={white} />
+        {sleep ? (
+          <path d="M39 66q7 6 14 0M67 66q7 6 14 0" stroke="#0D1520" strokeWidth="3" fill="none" strokeLinecap="round" />
+        ) : (
+          [46, 74].map((x) => (
+            <g className="eye" key={x}><ellipse cx={x} cy="65" rx="6" ry="8" fill="#0D1520" /><circle cx={x + 2} cy="62" r="2.5" fill="#fff" /></g>
+          ))
+        )}
+        <circle cx="35" cy="78" r="6" fill="#F9A8D4" opacity=".65" /><circle cx="85" cy="78" r="6" fill="#F9A8D4" opacity=".65" />
+        <path d="M56 75h8l-4 5z" fill="#EC4899" />
+        <path d="M60 80q-5 7-10 2M60 80q5 7 10 2" stroke="#0D1520" strokeWidth="2" fill="none" strokeLinecap="round" />
+        {party && <path d="M45 43l-3-18 10 8 8-13 8 13 10-8-3 18z" fill="#FBBF24" stroke="#B45309" strokeWidth="2" />}
+      </g>
+      {sleep && <text className="zzz" x="98" y="45" fontSize="18" fontWeight="900" fill="#7DD3FC">z Z</text>}
     </svg>
   );
 }
@@ -40,16 +74,18 @@ const muted = { fontSize: 12, color: '#94A3B8' };
 const STEPS = [
   ['¡Hola! Soy tu conejo guía', 'Completa misiones en la pestaña TAREAS para ganar CUP.'],
   ['Gira la ruleta', 'Tienes un giro gratis cada día y ganas giros extra con misiones.'],
-  ['Retira tus ganancias', 'Llega al mínimo y cumple 5 referidos activos o 5 misiones de red.']
+  ['Retira tus ganancias', 'En Inicio verás cuánto te falta para poder retirar.']
 ];
 
 export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
-  const [reqs, setReqs] = useState(null);
+  const [reqs, setReqs] = useState(() => load('kuba_reqs'));
+  const [rules, setRules] = useState(() => load('kuba_rules'));
   const [payouts, setPayouts] = useState([]);
   const [step, setStep] = useState(() => { try { return localStorage.getItem('kuba_onboarded') ? -1 : 0; } catch { return -1; } });
 
   useEffect(() => {
-    post('get-withdrawal-reqs').then((d) => { if (d.success) setReqs(d); }).catch(() => {});
+    post('get-withdrawal-reqs').then((d) => { if (d.success) { setReqs(d); save('kuba_reqs', d); } }).catch(() => {});
+    post('get-rules').then((d) => { if (d.success) { setRules(d.rules); save('kuba_rules', d.rules); } }).catch(() => {});
     post('get-recent-payouts').then((d) => { if (d.success) setPayouts(d.payouts); }).catch(() => {});
   }, []);
 
@@ -59,23 +95,26 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
     setStep(-1);
   };
 
-  const minCup = Number(reqs?.min_withdrawal || 0) * Number(reqs?.cup_rate || 0);
-  const missing = Math.max(0, minCup - cupBalance);
-  const pct = minCup > 0 ? Math.min(100, (cupBalance / minCup) * 100) : 0;
+  const minCup = Number(rules?.min_withdraw_cup || 0);
+  const needRefs = Number(rules?.req_refs || 0);
+  const needAds = Number(rules?.req_ads || 0);
   const refs = Number(reqs?.referrals || 0);
   const ads = Number(reqs?.ads || 0);
-  const ready = minCup > 0 && missing === 0 && (refs >= 5 || ads >= 5);
+  const missing = Math.max(0, minCup - cupBalance);
+  const pct = minCup > 0 ? Math.min(100, (cupBalance / minCup) * 100) : 0;
+  const ready = !!rules && !!reqs && missing === 0 && (refs >= needRefs || ads >= needAds);
+  const mood = ready ? 'party' : load('kuba_wheel')?.spins_left === 0 ? 'sleep' : 'wave';
   let speech = '¡Sigue así! Cada misión te acerca.';
   if (ready) speech = '¡Ya puedes retirar! 🥕';
-  else if (minCup > 0) speech = missing > 0 ? `Te faltan ${Math.ceil(missing)} CUP para el mínimo.` : 'Solo falta cumplir un requisito.';
+  else if (missing > 0) speech = `Te faltan ${Math.ceil(missing)} CUP para el mínimo.`;
+  else if (rules && reqs) speech = 'Solo falta cumplir un requisito.';
 
   return (
     <>
-      <style>{CSS}</style>
       {step >= 0 && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(7,12,18,.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
           <div style={{ ...card, textAlign: 'center', maxWidth: 320 }}>
-            <Rabbit size={120} />
+            <Rabbit size={130} />
             <h3>{STEPS[step][0]}</h3>
             <p style={muted}>{STEPS[step][1]}</p>
             <button type="button" style={btn} onClick={next}>{step < STEPS.length - 1 ? 'Siguiente' : '¡Empezar!'}</button>
@@ -83,8 +122,8 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
         </div>
       )}
       <div style={card}>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <Rabbit />
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+          <Rabbit mood={mood} />
           <div>
             <div style={muted}>Saldo retirable</div>
             <div style={{ fontSize: 26, fontWeight: 900, color: '#38BDF8' }}>{cupBalance.toFixed(2)} CUP</div>
@@ -95,9 +134,9 @@ export default function RabbitHome({ cupBalance, equivUsd, onWithdraw }) {
         <div style={{ height: 10, borderRadius: 10, background: '#090F17' }}>
           <div className="rb-fill" style={{ width: `${pct}%`, height: '100%', borderRadius: 10, background: '#4ADE80' }} />
         </div>
-        {reqs && (
+        {reqs && rules && (
           <div style={{ ...muted, marginTop: 10 }}>
-            Cumple uno: {refs >= 5 ? '✅' : '⬜'} Referidos {Math.min(refs, 5)}/5 · {ads >= 5 ? '✅' : '⬜'} Misiones {Math.min(ads, 5)}/5
+            Cumple uno: {refs >= needRefs ? '✅' : '⬜'} Referidos {Math.min(refs, needRefs)}/{needRefs} · {ads >= needAds ? '✅' : '⬜'} Misiones {Math.min(ads, needAds)}/{needAds}
           </div>
         )}
         <button type="button" style={btn} onClick={onWithdraw}>Retirar</button>
