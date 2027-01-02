@@ -1,5 +1,15 @@
-button { transition: transform .12s, filter .2s !important; -webkit-tap-highlight-color: transparent; }
-button:not(:disabled):active { transform: scale(.96) !important; filter: brightness(1.15); }
+button { transition: transform .1s, filter .2s !important; -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active { transform: translateY(4px) !important; filter: brightness(1.1); }
+
+button[style*="linear-gradient"] {
+  border: 0 !important;
+  border-radius: 16px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, .55), inset 0 3px 0 rgba(255, 255, 255, .35) !important;
+}
+button[style*="linear-gradient"]:not(:disabled):active {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .55), inset 0 3px 0 rgba(255, 255, 255, .35) !important;
+}
 
 body::before, body::after {
   content: '🥕'; position: fixed; bottom: -40px; z-index: 50;
