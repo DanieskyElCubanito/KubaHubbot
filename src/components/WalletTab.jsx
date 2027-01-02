@@ -355,9 +355,6 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
       return toast.error('El monto en $CUP es menor o igual a la comisión del método.');
     }
 
-    if (reqs.referrals < 5 && reqs.ads < 5) {
-      return toast.error(tr('bank_req_error', 'Debes cumplir uno de los requisitos (5 Referidos o 5 Misiones de red).'));
-    }
 
     setIsWithdrawing(true);
     const tid = toast.loading(tr('bank_msg_processing', 'Autorizando retiro en KubaHub...'));
@@ -493,7 +490,9 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
   };
 
   const walletIsLocked = withdrawMethod === 'ton' && !!userData?.saved_wallet;
-  const reqMet = reqs.referrals >= 5 || reqs.ads >= 5;
+  const needRefs = Number(rules?.req_refs ?? 5);
+  const needAds = Number(rules?.req_ads ?? 5);
+  const reqMet = reqs.referrals >= needRefs && reqs.ads >= needAds;
 
   return (
     <div style={styles.container} className="fade-in">
@@ -752,23 +751,23 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
             }}
           >
             <h4 style={{ color: '#F1F5F9', margin: '0 0 12px 0', fontSize: '12px', textTransform: 'uppercase', fontWeight: '800', letterSpacing: '0.5px' }}>
-              {tr('bank_req_title', 'Control de Seguridad (Elige uno)')}
+              Requisitos para retirar
             </h4>
 
             <div style={{ marginBottom: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#F1F5F9', fontWeight: '600', marginBottom: '6px' }}>
                 <div>
-                  <div>{tr('bank_req_opt1', 'Opción 1: Reclutar Referidos')}</div>
+                  <div>Referidos activos</div>
                   <div style={{ fontSize: '10px', color: '#94A3B8' }}>{tr('bank_req_opt1_desc', '(Deben ser usuarios activos)')}</div>
                 </div>
-                <span style={{ color: reqs.referrals >= 5 ? '#38BDF8' : '#94A3B8', fontWeight: '800' }}>
-                  {reqs.referrals} / 5
+                <span style={{ color: reqs.referrals >= needRefs ? '#38BDF8' : '#94A3B8', fontWeight: '800' }}>
+                  {reqs.referrals} / {needRefs}
                 </span>
               </div>
               <div style={{ width: '100%', height: '6px', background: 'rgba(56, 189, 248, 0.12)', borderRadius: '999px', overflow: 'hidden' }}>
                 <div
                   style={{
-                    width: `${Math.min((reqs.referrals / 5) * 100, 100)}%`,
+                    width: `${Math.min((reqs.referrals / (needRefs || 1)) * 100, 100)}%`,
                     height: '100%',
                     background: kubaGrad
                   }}
@@ -778,15 +777,15 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
 
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#F1F5F9', fontWeight: '600', marginBottom: '6px' }}>
-                <span>{tr('bank_req_opt2', 'Opción 2: Tareas de Red (Diarias)')}</span>
-                <span style={{ color: reqs.ads >= 5 ? '#38BDF8' : '#94A3B8', fontWeight: '800' }}>
-                  {reqs.ads} / 5
+                <span>Anuncios vistos</span>
+                <span style={{ color: reqs.ads >= needAds ? '#38BDF8' : '#94A3B8', fontWeight: '800' }}>
+                  {reqs.ads} / {needAds}
                 </span>
               </div>
               <div style={{ width: '100%', height: '6px', background: 'rgba(56, 189, 248, 0.12)', borderRadius: '999px', overflow: 'hidden', marginBottom: '12px' }}>
                 <div
                   style={{
-                    width: `${Math.min((reqs.ads / 5) * 100, 100)}%`,
+                    width: `${Math.min((reqs.ads / (needAds || 1)) * 100, 100)}%`,
                     height: '100%',
                     background: kubaGrad
                   }}
@@ -795,7 +794,7 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
               <button
                 type="button"
                 onClick={handleWatchProgressAd}
-                disabled={playingAd || reqMet}
+                disabled={playingAd || reqs.ads >= needAds}
                 style={{
                   width: '100%',
                   background: '#0D1520',
@@ -805,11 +804,11 @@ export default function WalletTab({ userData, setUserData, t, appConfig }) {
                   padding: '10px',
                   fontWeight: '700',
                   fontSize: '11px',
-                  cursor: reqMet ? 'not-allowed' : 'pointer',
-                  opacity: reqMet ? 0.45 : 1
+                  cursor: reqs.ads >= needAds ? 'not-allowed' : 'pointer',
+                  opacity: reqs.ads >= needAds ? 0.45 : 1
                 }}
               >
-                {playingAd ? tr('bank_req_btn_loading', 'CONECTANDO...') : tr('bank_req_btn_watch', 'EJECUTAR MISIÓN DE RED')}
+                {playingAd ? tr('bank_req_btn_loading', 'CONECTANDO...') : 'VER ANUNCIO'}
               </button>
             </div>
           </div>
