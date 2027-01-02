@@ -251,8 +251,12 @@ export default function AdsMarket({ props }) {
         key={task.id}
         style={{
           ...cardPanel,
-          padding: '12px 14px',
-          marginBottom: '10px',
+          padding: '14px',
+          marginBottom: '16px',
+          background: 'linear-gradient(160deg,#2A1B66,#17103F)',
+          border: '3px solid #6D4AE0',
+          borderRadius: '20px',
+          boxShadow: '0 6px 0 #0E0A2E',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -262,18 +266,18 @@ export default function AdsMarket({ props }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
           <div
             style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '11px',
-              background: '#090F17',
-              border: kubaBorder,
+              width: '52px',
+              height: '52px',
+              borderRadius: '16px',
+              background: '#FDE68A',
+              boxShadow: '0 4px 0 #B45309',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0
             }}
           >
-            {iconRenderer ? iconRenderer('#38BDF8') : null}
+            {iconRenderer ? iconRenderer('#3B1F00') : null}
           </div>
 
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -292,8 +296,8 @@ export default function AdsMarket({ props }) {
             <div style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600', marginTop: '1px' }}>
               {meta.label}
             </div>
-            <div style={{ fontSize: '13px', fontWeight: '800', color: '#38BDF8', marginTop: '3px' }}>
-              +{rewardCup} $CUP
+            <div style={{ display: 'inline-block', fontSize: '14px', fontWeight: '900', color: '#3B1F00', background: '#FBBF24', borderRadius: '999px', padding: '2px 10px', marginTop: '5px' }}>
+              🥕 +{rewardCup} CUP
             </div>
           </div>
         </div>
