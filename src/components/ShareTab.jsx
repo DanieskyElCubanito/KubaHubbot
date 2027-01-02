@@ -182,7 +182,11 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
       body: JSON.stringify({ action: 'get-rules' })
     })
       .then((r) => r.json())
-      .then((d) => { if (d.success) setGoal({ missions: Number(d.rules.ref_active_missions), days: Number(d.rules.ref_active_days) }); })
+      .then((d) => {
+        if (!d.success) return;
+        setGoal({ missions: Number(d.rules.ref_active_missions), days: Number(d.rules.ref_active_days) });
+        setMinWithdrawCup(Number(d.rules.min_withdraw_cup));
+      })
       .catch(() => {});
   }, []);
 
@@ -201,9 +205,6 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
           setCupRate(backendRate);
         }
 
-        if (data.min_withdraw_cup !== undefined && Number.isFinite(Number(data.min_withdraw_cup))) {
-          setMinWithdrawCup(Number(data.min_withdraw_cup));
-        }
 
         const rawPct = data.sys_percent ?? data.ref_percent;
         if (rawPct !== undefined && Number.isFinite(Number(rawPct))) {
@@ -492,15 +493,10 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
                       </span>
                     )}
 
-                    {!ref.isActive && !ref.isBlocked && (
-                      <div style={{ color: '#94A3B8', fontSize: '10px', marginTop: '6px' }}>
-                        Misiones {Math.min(ref.missions || 0, 3)}/3 · Racha {Math.min(ref.streak_days || 0, 3)}/3
-                      </div>
-                    )}
 
                     {ref.isActive && (
                       <div style={{ color: '#38BDF8', fontSize: '12px', fontWeight: '900', marginTop: '6px' }}>
-                        +{ref.generatedCup.toLocaleString('en-US', { maximumFractionDigits: 2 })} $CUP
+                        +{ref.generatedCup.toLocaleString('en-US', { maximumFractionDigits: 2 })} CUP
                       </div>
                     )}
                   </div>
@@ -521,19 +517,19 @@ function ShareTab({ stats, userId, totalReferralEarnings, t, appConfig, userData
 
               {sysBonusCup > 0 && (
                 <div style={{ color: '#38BDF8', fontSize: '12px', fontWeight: '800' }}>
-                  {sysBonusCup} $CUP BONO
+                  {sysBonusCup} CUP BONO
                 </div>
               )}
 
               {cupRate > 0 && (
                 <div style={{ color: '#F1F5F9' }}>
-                  TASA ACTIVA: 1 USD = {cupRate} $CUP
+                  TASA ACTIVA: 1 USD = {cupRate} CUP
                 </div>
               )}
 
               {minWithdrawCup > 0 && (
                 <div style={{ color: '#F1F5F9' }}>
-                  MÍNIMO DE RETIRO: {minWithdrawCup} $CUP
+                  MÍNIMO DE RETIRO: {minWithdrawCup} CUP
                 </div>
               )}
             </div>
