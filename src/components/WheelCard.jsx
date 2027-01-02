@@ -24,7 +24,7 @@ export default function WheelCard({ setUserData }) {
     return () => clearTimeout(timer.current);
   }, []);
 
-  if (!wheel) return null;
+  if (!wheel) return <div style={{ height: 430, margin: '14px 0', borderRadius: 22, background: '#15123a' }} />;
 
   const total = wheel.weights.reduce((a, b) => a + b, 0) || 1;
 
