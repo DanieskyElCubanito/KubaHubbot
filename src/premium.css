@@ -1,0 +1,35 @@
+/* Botones que se hunden al tocarlos */
+button { transition: transform .12s, filter .2s !important; -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active { transform: scale(.94) !important; filter: brightness(1.25); }
+
+/* Entrada en cascada */
+.fade-in > div { animation: pop .55s cubic-bezier(.2,.9,.3,1.3) backwards; }
+.fade-in > div:nth-of-type(2) { animation-delay: .07s; }
+.fade-in > div:nth-of-type(3) { animation-delay: .14s; }
+.fade-in > div:nth-of-type(4) { animation-delay: .21s; }
+.fade-in > div:nth-of-type(n+5) { animation-delay: .28s; }
+@keyframes pop { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+
+/* Brillo dorado sobre las tarjetas */
+.fade-in > div { position: relative; }
+.fade-in > div::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 40%, rgba(253,230,138,.09) 50%, transparent 60%) no-repeat;
+  background-size: 250% 100%;
+  animation: shine 5s ease-in-out infinite;
+}
+@keyframes shine { 0% { background-position: 150% 0; } 45%, 100% { background-position: -80% 0; } }
+
+/* Zanahorias flotando de fondo */
+body::before, body::after {
+  content: '🥕'; position: fixed; bottom: -40px; z-index: 50;
+  font-size: 22px; opacity: .18; pointer-events: none;
+  animation: float 14s linear infinite;
+}
+body::before { left: 12%; }
+body::after { right: 10%; font-size: 30px; animation-delay: 7s; }
+@keyframes float { to { transform: translateY(-110vh) rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in > div, .fade-in > div::after, body::before, body::after { animation: none; }
+}
