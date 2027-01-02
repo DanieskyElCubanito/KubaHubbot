@@ -75,12 +75,13 @@ async function creditSponsorCommission(workerUserId, taskRewardUsdt) {
 
     if (!worker?.referred_by || worker.is_human === false || worker.is_banned === true) return;
 
-    // Invitado activo: 3 misiones y 3 días de racha. Frena las granjas de cuentas
+    const activeRule = await (await import('../utils/rules.js')).getRules();
+    // Invitado activo según las reglas del panel. Frena las granjas de cuentas
     const [{ count: missions }, { count: streakDays }] = await Promise.all([
       supabase.from('user_completed_tasks').select('*', { count: 'exact', head: true }).eq('user_id', String(workerUserId)),
       supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', String(workerUserId)).like('title', '%Racha Diaria%')
     ]);
-    if ((missions || 0) < REF_MIN_MISSIONS || (streakDays || 0) < REF_MIN_STREAK_DAYS) return;
+    if ((missions || 0) < activeRule.ref_active_missions || (streakDays || 0) < activeRule.ref_active_days) return;
 
     // Fecha en que el invitado pasó a ser activo (cuenta para los partners)
     await supabase.from('users').update({ activated_at: new Date().toISOString() })
