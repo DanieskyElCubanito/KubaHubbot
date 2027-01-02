@@ -94,24 +94,24 @@ export const es = {
   // ==========================================
   // BÓVEDA Y TESORERÍA (WalletTab)
   // ==========================================
-  bank_title: "Tesorería Digital",
+  bank_title: "💰 COFRE DEL TESORO",
   bank_gem_sack: "SALDO GANADO (CUP)",
-  bank_withdrawable: "Fondo Retirable",
+  bank_withdrawable: "Para cobrar",
   bank_vault_usdt: "FONDOS DE CAMPAÑA",
-  bank_only_ads: "Créditos Publicitarios",
+  bank_only_ads: "Para tus campañas",
 
-  bank_live_title: "Auditoría Pública",
-  bank_live_desc: "Registro de retiros procesados",
+  bank_live_title: "Premios pagados",
+  bank_live_desc: "Mira los cobros realizados",
   bank_live_btn: "VER CANAL",
 
-  bank_tab_withdraw: "SOLICITAR RETIRO",
-  bank_tab_deposit: "INYECTAR CRÉDITOS",
+  bank_tab_withdraw: "COBRAR PREMIO",
+  bank_tab_deposit: "RECARGAR",
 
-  bank_wd_title: "EXTRACCIÓN DE ACTIVOS",
-  bank_wd_min: "Umbral operativo: {min} CUP",
+  bank_wd_title: "COBRAR PREMIO",
+  bank_wd_min: "Mínimo para cobrar: {min} CUP",
   bank_wd_address_label: "Billetera TON Destino",
   bank_wd_address_placeholder: "UQDgJUo4Ycvd9Q...",
-  bank_wd_amount_label: "Monto a liquidar (CUP)",
+  bank_wd_amount_label: "¿Cuánto quieres cobrar? (CUP)",
   bank_btn_max: "MÁX",
 
   bank_req_title: "Control de Seguridad (Elige uno)",
@@ -122,7 +122,7 @@ export const es = {
   bank_req_btn_watch: "EJECUTAR MISIÓN DE RED",
 
   bank_btn_processing: "PROCESANDO...",
-  bank_btn_withdraw: "AUTORIZAR RETIRO",
+  bank_btn_withdraw: "¡COBRAR!",
 
   bank_dp_secure_title: "Pasarela de Liquidez",
   bank_dp_send_exact: "Cotización TON: ${price}",
@@ -139,7 +139,7 @@ export const es = {
   bank_promo_title: "Inyección de Capital",
   bank_promo_desc: "Añade liquidez para fondear tus campañas de tráfico masivo y atraer miles de usuarios.",
   bank_promo_highlight: "¡Sin límites de crecimiento!",
-  bank_dp_title: "Monto a Inyectar (USDT)",
+  bank_dp_title: "Monto a recargar (USDT)",
 
   bank_dp_method_label: "Red de Liquidación",
   bank_dp_method_gram: "GRAM (TON)",
