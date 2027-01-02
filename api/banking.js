@@ -120,7 +120,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
 
         const [{ count: refCount, error: refErr }, { count: adsCount, error: adsErr }] = await Promise.all([
             supabase.from('users').select('id', { count: 'exact', head: true }).eq('referred_by', id).gte('total_earnings', MIN_REFERRAL_USD),
-            supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', id).like('description', '%[AdView]%').gte('created_at', todayDate.toISOString())
+            supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', id).like('description', '%[AdView]%')
         ]);
 
         const { count: missionCount, error: missionErr } = await supabase.from('user_completed_tasks')
@@ -133,7 +133,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
             return { status: 400, body: { success: false, error: `Requisito: completar ${rules.req_missions} misiones.` } };
         }
         // Cada requisito es obligatorio; un 0 lo desactiva
-        const needs = [[adsCount, rules.req_ads, 'anuncios hoy'], [refCount, rules.req_refs, 'referidos activos']].filter((n) => n[1] > 0);
+        const needs = [[adsCount, rules.req_ads, 'anuncios vistos'], [refCount, rules.req_refs, 'referidos activos']].filter((n) => n[1] > 0);
         const missing = needs.filter(([have, need]) => (have || 0) < need);
         if (missing.length) {
             return { status: 400, body: { success: false, error: `Requisito: ${missing.map(([, need, label]) => `${need} ${label}`).join(' y ')}.` } };
@@ -215,7 +215,7 @@ export async function handleBankingActions(action, targetId, reqBody) {
 
         const [{ count: refCount }, { count: adsCount }, { data: u }, { data: config }] = await Promise.all([
             supabase.from('users').select('id', { count: 'exact', head: true }).eq('referred_by', id).gte('total_earnings', MIN_REFERRAL_USD),
-            supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', id).like('description', '%[AdView]%').gte('created_at', todayStr.toISOString()),
+            supabase.from('history_logs').select('id', { count: 'exact', head: true }).eq('user_id', id).like('description', '%[AdView]%'),
             supabase.from('users').select('saved_wallet').eq('id', id).maybeSingle(),
             supabase.from('system_settings').select('min_withdrawal, cup_rate').eq('id', 1).maybeSingle()
         ]);
