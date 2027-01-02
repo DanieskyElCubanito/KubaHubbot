@@ -5,6 +5,7 @@ import { neon, TaskIcons } from './AdsStyles.jsx';
 import AdsMarket from './AdsMarket.jsx';
 import AdsActivity from './AdsActivity.jsx';
 import AdsWizard from './AdsWizard.jsx';
+import { celebrate } from './celebrate.js';
 
 const kubaBorder = '1px solid rgba(56, 189, 248, 0.28)';
 const kubaGrad = 'linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)';
@@ -237,6 +238,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
                 : Number((earnedUsdt * cupRate).toFixed(2));
 
             toast.success(`+${earnedCup.toFixed(2)} $CUP Acreditado`, { id: tid });
+            celebrate(`+${earnedCup.toFixed(2)} CUP`);
 
             if (Array.isArray(data.streak_rewards) && data.streak_rewards.length > 0) {
               try {
@@ -292,6 +294,7 @@ export default function AdsTab({ userData, setUserData, t, lang, setLang, appCon
             ? Number(data.reward_cup)
             : Number((Number(data.reward || 0) * cupRate).toFixed(2));
         toast.success(`+${earnedCup} $CUP`, { id: tid });
+        celebrate(`+${earnedCup} CUP`);
         if (data.balance !== undefined) setUserData(prev => ({ ...prev, balance: data.balance }));
         if (data.balance_cup !== undefined) setUserData(prev => ({ ...prev, balance_cup: data.balance_cup }));
         setTaskStatus(prev => ({ ...prev, [task.id]: 'completed' }));
