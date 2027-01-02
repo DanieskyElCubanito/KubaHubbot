@@ -5,6 +5,7 @@ export const DEFAULT_RULES = {
   min_withdraw_cup: 150, req_ads: 5, req_refs: 5, req_missions: 0,
   task_min_reward_cup: 0.3, task_max_reward_cup: 100, task_min_slots: 10, task_commission_pct: 30,
   ref_active_missions: 3, ref_active_days: 3,
+  game_prize1: 0, game_prize2: 0, game_prize3: 0, game_daily_plays: 5,
   wheel_budget_cup: 500, wheel_max_extra: 3,
   lvl_spin_missions: 5, lvl_spin_extra: 1, lvl_min_missions: 60, lvl_min_withdraw_cup: 100,
   wheel_prize1: 0, wheel_prize2: 1, wheel_prize3: 2, wheel_prize4: 5, wheel_prize5: 10, wheel_prize6: 50,
